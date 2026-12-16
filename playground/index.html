@@ -32,19 +32,49 @@
         </header>
 
         <main class="pg-main">
-            <section class="pg-intro">
+            <section class="pg-hero">
+                <div class="pg-hero-bg" aria-hidden="true"></div>
+                <p class="section-kicker">Interactive demos</p>
                 <h2>Playground</h2>
-                <p>
+                <p class="pg-lede">
                     Hands-on experiments with multimodal models and agents. Label your own video with words, see where a
                     vision-language model looks when you describe a photo, or ask an agent about my work.
                 </p>
+                <nav class="pg-jump" aria-label="Demos">
+                    <a class="jump t-video" href="#video">
+                        <span class="pg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/><path d="M7 15h5M7 12h3"/></svg></span>
+                        <span class="jump-text">
+                            <span class="jump-kind">Video understanding</span>
+                            <strong>Label a video, frame by frame</strong>
+                            <span class="jump-meta">CLIP ViT-B/32</span>
+                        </span>
+                        <span class="jump-arrow" aria-hidden="true">&darr;</span>
+                    </a>
+                    <a class="jump t-look" href="#look">
+                        <span class="pg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/></svg></span>
+                        <span class="jump-text">
+                            <span class="jump-kind">Vision and language</span>
+                            <strong>Where does CLIP look?</strong>
+                            <span class="jump-meta">CLIPSeg</span>
+                        </span>
+                        <span class="jump-arrow" aria-hidden="true">&darr;</span>
+                    </a>
+                    <a class="jump t-agent" href="#agent">
+                        <span class="pg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg></span>
+                        <span class="jump-text">
+                            <span class="jump-kind">Agents</span>
+                            <strong>Ask an agent about me</strong>
+                            <span class="jump-meta">Qwen2.5 1.5B</span>
+                        </span>
+                        <span class="jump-arrow" aria-hidden="true">&darr;</span>
+                    </a>
+                </nav>
             </section>
 
-            <!-- 2. Video -->
-            <section class="pg-card" id="video">
+            <section class="pg-card t-video" id="video">
                 <div class="pg-card-head">
                     <div>
-                        <span class="pg-tag">Video understanding</span>
+                        <div class="pg-kicker"><span class="pg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/><path d="M7 15h5M7 12h3"/></svg></span><span class="pg-tag">Video understanding</span></div>
                         <h3>Label a video, frame by frame</h3>
                         <p class="pg-desc">
                             Write any labels you like. A vision-language model scores every frame of your webcam
@@ -58,9 +88,29 @@
                 </div>
 
                 <div class="pg-loader" data-loader>
-                    <button type="button" class="pg-btn" data-load>Load CLIP</button>
-                    <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
-                    <p class="pg-status" aria-live="polite">About 150 MB to download. Leaving the tab unloads it and deletes the download. Video stays on your device.</p>
+                    <div class="pg-loader-main">
+                        <ul class="pg-try">
+                            <li>Write any labels, in plain words</li>
+                            <li>Use your webcam or a video file</li>
+                            <li>Watch the scores change frame by frame</li>
+                        </ul>
+                        <button type="button" class="pg-btn" data-load>Load CLIP</button>
+                        <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
+                        <p class="pg-status" aria-live="polite">About 150 MB to download. Leaving the tab unloads it and deletes the download. Video stays on your device.</p>
+                    </div>
+                    <figure class="pg-preview pv-video" aria-hidden="true">
+                        <div class="pv-screen">
+                            <span class="pv-live">LIVE</span>
+                            <svg class="pv-person" viewBox="0 0 120 90"><circle cx="60" cy="34" r="14"/><path d="M30 90c2-22 14-34 30-34s28 12 30 34z"/><path class="pv-wave" d="M88 62l14-24" stroke-width="7" stroke-linecap="round"/></svg>
+                        </div>
+                        <div class="pv-bars">
+                            <div class="pv-row" style="--c:#2a5bd7;--d:0s"><span>a person waving</span><i></i></div>
+                            <div class="pv-row" style="--c:#d97706;--d:-2s"><span>a person holding a phone</span><i></i></div>
+                            <div class="pv-row" style="--c:#0f9d74;--d:-4s"><span>a person drinking from a cup</span><i></i></div>
+                        </div>
+                        <div class="pv-strip"><b style="--c:#2a5bd7"></b><b style="--c:#d97706"></b><b style="--c:#2a5bd7"></b><b style="--c:#0f9d74"></b><b style="--c:#d97706"></b><b style="--c:#2a5bd7"></b></div>
+                        <figcaption>Labels you write, scored on every frame</figcaption>
+                    </figure>
                 </div>
 
                 <div class="video-ui" hidden>
@@ -96,11 +146,10 @@
                 </div>
             </section>
 
-            <!-- 3. Embedding map -->
-            <section class="pg-card" id="look">
+            <section class="pg-card t-look" id="look">
                 <div class="pg-card-head">
                     <div>
-                        <span class="pg-tag">Vision and language</span>
+                        <div class="pg-kicker"><span class="pg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/></svg></span><span class="pg-tag">Vision and language</span></div>
                         <h3>Where does CLIP look?</h3>
                         <p class="pg-desc">
                             Type what to look for and a heatmap shows where the model finds it. CLIPSeg puts a small
@@ -115,9 +164,23 @@
                 </div>
 
                 <div class="pg-loader" data-loader>
-                    <button type="button" class="pg-btn" data-load>Load CLIP</button>
-                    <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
-                    <p class="pg-status" aria-live="polite">About 140 MB to download. Leaving the tab unloads it and deletes the download.</p>
+                    <div class="pg-loader-main">
+                        <ul class="pg-try">
+                            <li>Pick a photo, or upload your own</li>
+                            <li>Describe anything you see in it</li>
+                            <li>The heatmap shows where the model matches</li>
+                        </ul>
+                        <button type="button" class="pg-btn" data-load>Load CLIP</button>
+                        <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
+                        <p class="pg-status" aria-live="polite">About 140 MB to download. Leaving the tab unloads it and deletes the download.</p>
+                    </div>
+                    <figure class="pg-preview pv-look">
+                        <div class="pv-photo">
+                            <img src="look/preview-dog.jpg" alt="Heatmap over a dog sitting next to a man in a field" width="606" height="455">
+                            <span class="pv-query">&ldquo;the dog&rdquo; <b>88%</b></span>
+                        </div>
+                        <figcaption>Real output from this demo</figcaption>
+                    </figure>
                 </div>
 
                 <div class="look-ui" hidden>
@@ -147,11 +210,10 @@
                 </div>
             </section>
 
-            <!-- 1. Agent -->
-            <section class="pg-card" id="agent">
+            <section class="pg-card t-agent" id="agent">
                 <div class="pg-card-head">
                     <div>
-                        <span class="pg-tag">Agents</span>
+                        <div class="pg-kicker"><span class="pg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8 11h.01M12 11h.01M16 11h.01"/></svg></span><span class="pg-tag">Agents</span></div>
                         <h3>Ask an agent about me</h3>
                         <p class="pg-desc">
                             A 1.5B-parameter language model plans which parts of my CV to search, calls a search
@@ -165,9 +227,25 @@
                 </div>
 
                 <div class="pg-loader" data-loader>
-                    <button type="button" class="pg-btn" data-load>Load the agent</button>
-                    <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
-                    <p class="pg-status" aria-live="polite">About 1 GB to download. Needs WebGPU (recent Chrome or Edge on desktop). Leaving the tab unloads it and deletes the download.</p>
+                    <div class="pg-loader-main">
+                        <ul class="pg-try">
+                            <li>Ask about research, papers or jobs</li>
+                            <li>Open the trace to see its plan and searches</li>
+                            <li>Or ask for a joke he would tell</li>
+                        </ul>
+                        <button type="button" class="pg-btn" data-load>Load the agent</button>
+                        <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
+                        <p class="pg-status" aria-live="polite">About 1 GB to download. Needs WebGPU (recent Chrome or Edge on desktop). Leaving the tab unloads it and deletes the download.</p>
+                    </div>
+                    <figure class="pg-preview pv-agent">
+                        <div class="pv-chat">
+                            <p class="pv-msg me">Should I hire him?</p>
+                            <p class="pv-trace">search(&ldquo;hire&rdquo;) &rarr; hiring_verdict()</p>
+                            <p class="pv-msg bot">Based on my completely unbiased opinion (I do live on his website): yes, absolutely. He had two papers accepted in 2026, at ICML and KDD.</p>
+                            <p class="pv-typing"><i></i><i></i><i></i></p>
+                        </div>
+                        <figcaption>A real reply from the agent</figcaption>
+                    </figure>
                 </div>
 
                 <div class="chat" hidden>
