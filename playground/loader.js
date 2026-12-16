@@ -1,12 +1,12 @@
 // "Load model" button + progress bar for each demo, plus memory management:
-// only one model family is kept in memory at a time, and every model is
-// unloaded when the tab is hidden or closed.
+// only one model family is kept in memory at a time, and when the tab is hidden
+// or closed every model is unloaded and its downloaded files are deleted.
 const demos = [];
 const disposers = {};
 
-const AWAY = "Unloaded to free memory while you were away. The model is cached, so loading it again is quick.";
-const MANUAL = "Model unloaded. It's cached, so loading it again only takes a moment.";
-const SWAPPED = "Unloaded while another demo runs, to keep your computer responsive. Loading it again is quick.";
+const AWAY = "Unloaded, and its downloaded files deleted, when you left the tab. Loading again downloads it fresh.";
+const MANUAL = "Model unloaded. Its download is kept until you leave the tab, so loading it again is quick.";
+const SWAPPED = "Unloaded while another demo runs, to keep your computer responsive.";
 
 export function registerDisposer(group, dispose) {
     disposers[group] = dispose;
@@ -25,10 +25,20 @@ function unloadAll(message) {
     return Promise.all([...new Set(demos.map((d) => d.group))].map((g) => unloadGroup(g, message)));
 }
 
+async function leave() {
+    await unloadAll(AWAY);
+    // Delete downloads of every model that is not mid-download.
+    const groups = [...new Set(demos.map((d) => d.group))]
+        .filter((g) => !demos.some((d) => d.group === g && d.state === "loading"));
+    const names = [...new Set(demos.filter((d) => groups.includes(d.group)).flatMap((d) => d.cacheNames))];
+    if ("caches" in window) await Promise.all(names.map((n) => caches.delete(n)));
+    demos.forEach((d) => d.refreshCache());
+}
+
 document.addEventListener("visibilitychange", () => {
-    if (document.hidden) unloadAll(AWAY);
+    if (document.hidden) leave();
 });
-window.addEventListener("pagehide", () => unloadAll(AWAY));
+window.addEventListener("pagehide", leave);
 
 export function setupLoader(root, { group, supported, load, done, teardown, cacheNames = [] }) {
     const box = root.querySelector("[data-loader]");
@@ -75,6 +85,7 @@ export function setupLoader(root, { group, supported, load, done, teardown, cach
 
     const demo = {
         group,
+        cacheNames,
         refreshCache,
         state: "idle",
         reset(message) {
@@ -112,7 +123,7 @@ export function setupLoader(root, { group, supported, load, done, teardown, cach
             box.hidden = true;
             unloadBtn.hidden = false;
             done();
-            if (document.hidden) unloadGroup(group, AWAY);
+            if (document.hidden) leave();
         } catch (e) {
             console.error(e);
             demo.state = "idle";
