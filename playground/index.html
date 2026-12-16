@@ -97,27 +97,28 @@
                         <span class="pg-tag">Vision and language</span>
                         <h3>Where does CLIP look?</h3>
                         <p class="pg-desc">
-                            Describe something in the photo. CLIP scores dozens of crops of the image against your
-                            words, and the regions that match best light up.
+                            Type what to look for and a heatmap shows where the model finds it. CLIPSeg puts a small
+                            decoder on top of CLIP, so the match between your words and every part of the photo
+                            becomes a map.
                         </p>
                     </div>
                     <div class="pg-model">
-                        <span class="pg-model-name">CLIP ViT-B/32</span>
-                        <span class="pg-model-meta">Transformers.js &middot; same model as above</span>
+                        <span class="pg-model-name">CLIPSeg (CLIP ViT-B/16)</span>
+                        <span class="pg-model-meta">Transformers.js &middot; ~140 MB</span>
                     </div>
                 </div>
 
                 <div class="pg-loader" data-loader>
                     <button type="button" class="pg-btn" data-load>Load CLIP</button>
                     <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
-                    <p class="pg-status" aria-live="polite">Uses the same CLIP model as the video demo. Leaving the tab unloads it and deletes the download.</p>
+                    <p class="pg-status" aria-live="polite">About 140 MB to download. Leaving the tab unloads it and deletes the download.</p>
                 </div>
 
                 <div class="look-ui" hidden>
                     <div class="look-stage">
                         <div class="look-frame">
                             <canvas class="look-canvas"></canvas>
-                            <div class="look-busy" hidden><span></span></div>
+                            <div class="look-busy" hidden><span>Computing heatmap</span></div>
                         </div>
                         <div class="look-side">
                             <form class="look-form">
@@ -133,10 +134,9 @@
                     </div>
                     <div class="look-thumbs" role="group" aria-label="Choose a photo"></div>
                     <p class="pg-note">
-                        Each photo is cut into about 50 overlapping crops at two sizes. A region's brightness is how
-                        well the crops covering it match your phrase, relative to the rest of the photo, so something
-                        always lights up; the score shows how strong the best match really is.
-                        Photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a> via Lorem Picsum.
+                        Red to yellow marks where the model matches your phrase most strongly. Weak matches stay faint,
+                        and the peak score says how sure it is. Photos from
+                        <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a> via Lorem Picsum.
                     </p>
                 </div>
             </section>
@@ -185,5 +185,6 @@
 
     <script type="module" src="agent.js"></script>
     <script type="module" src="vision.js"></script>
+    <script type="module" src="look.js"></script>
 </body>
 </html>
