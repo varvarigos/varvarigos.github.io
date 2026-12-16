@@ -1,6 +1,6 @@
 // 02 · Zero-shot frame-by-frame video labelling, and
 // 03 · a joint text-image embedding map. Both use one CLIP model, loaded once.
-import { setupLoader } from "./loader.js";
+import { setupLoader, registerDisposer } from "./loader.js";
 import { PHOTOS } from "./photos.js";
 
 const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
@@ -38,6 +38,18 @@ function loadClip(report) {
     return clipPromise.finally(() => listeners.delete(report));
 }
 
+registerDisposer("clip", async () => {
+    const p = clipPromise;
+    clipPromise = null;
+    if (!p) return;
+    try {
+        const m = await p;
+        await Promise.all([m.textModel.dispose(), m.visionModel.dispose()]);
+    } catch (e) {
+        console.warn(e);
+    }
+});
+
 function rows(tensor) {
     const [n, d] = tensor.dims;
     const out = [];
@@ -53,6 +65,7 @@ function rows(tensor) {
 }
 
 async function embedTexts(texts) {
+    if (!clipPromise) throw new Error("CLIP is not loaded");
     const { tokenizer, textModel } = await clipPromise;
     const inputs = tokenizer(texts, { padding: true, truncation: true });
     const { text_embeds } = await textModel(inputs);
@@ -60,6 +73,7 @@ async function embedTexts(texts) {
 }
 
 async function embedImage(image) {
+    if (!clipPromise) throw new Error("CLIP is not loaded");
     const { processor, visionModel } = await clipPromise;
     const inputs = await processor(image);
     const { image_embeds } = await visionModel(inputs);
@@ -174,7 +188,8 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
                 const vw = video.videoWidth, vh = video.videoHeight, s = Math.min(vw, vh);
                 fctx.drawImage(video, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, 224, 224);
                 const img = clipModule.RawImage.fromCanvas(frame);
-                const emb = await embedImage(img);
+                let emb;
+                try { emb = await embedImage(img); } catch { break; }
                 if (!running) break;
                 const raw = softmax(labels.map((l) => LOGIT_SCALE * dot(emb, l.emb)));
                 // Light temporal smoothing across frames.
@@ -188,7 +203,8 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
                 fpsEl.textContent = `${(1000 / (now - last)).toFixed(1)} frames/s scored on your device`;
                 last = now;
             }
-            await new Promise((r) => requestAnimationFrame(r));
+            // At most ~4 frames per second, leaving the CPU free for everything else.
+            await new Promise((r) => setTimeout(r, 250));
         }
     }
 
@@ -248,12 +264,14 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
     window.addEventListener("resize", drawTimeline);
 
     setupLoader(root, {
+        group: "clip",
         load: async (report) => {
             clipModule = (await loadClip(report)).tf;
             report(1, "Encoding labels…");
             await setLabels(["a person waving", "a person holding a phone", "a person drinking from a cup", "a person giving a thumbs up", "a person sitting still"]);
         },
         done: () => { ui.hidden = false; drawTimeline(); },
+        teardown: () => { stop(); ui.hidden = true; history = []; },
     });
 })();
 
@@ -426,6 +444,7 @@ function tsne(X, { perplexity = 8, iters = 700, seed = 7 } = {}) {
     });
 
     setupLoader(root, {
+        group: "clip",
         load: async (report) => {
             const { tf } = await loadClip(report);
             const embs = [];
@@ -443,5 +462,12 @@ function tsne(X, { perplexity = 8, iters = 700, seed = 7 } = {}) {
             }));
         },
         done: () => { ui.hidden = false; },
+        teardown: () => {
+            ui.hidden = true;
+            points.forEach((p) => p.el.remove());
+            points = [];
+            if (pin) { pin.remove(); pin = null; }
+            results.replaceChildren();
+        },
     });
 })();

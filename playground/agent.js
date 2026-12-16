@@ -1,7 +1,7 @@
 // 01 · An agent that answers questions about Andreas from his CV.
 // Plan (LLM, JSON) -> search tool (BM25 over the CV) -> answer (LLM, streamed).
 import { KB } from "./kb.js";
-import { setupLoader } from "./loader.js";
+import { setupLoader, registerDisposer } from "./loader.js";
 
 const MODEL = new URLSearchParams(location.search).get("agent_model") || "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 const WEBLLM = "https://esm.run/@mlc-ai/web-llm@0.2.89";
@@ -12,6 +12,7 @@ const logEl = root.querySelector(".chat-log");
 const form = root.querySelector(".chat-form");
 const input = form.querySelector("input");
 let engine = null;
+let worker = null;
 let busy = false;
 const history = [];
 
@@ -53,6 +54,13 @@ function search(query, k = 3) {
         .sort((a, b) => b.score - a.score)
         .slice(0, k);
 }
+
+// ---------- playful tools: answered without the language model ----------
+const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
+const TOOLS = {
+    "fun-jokes": (d) => ({ call: "tell_joke()", text: "Here's one he would tell: \u201c" + pick(d.jokes) + "\u201d" }),
+    "fun-hire": (d) => ({ call: "hiring_verdict()", text: d.opener + " " + pick(d.reasons) }),
+};
 
 // ---------- UI helpers ----------
 function el(tag, cls, text) {
@@ -112,6 +120,19 @@ async function ask(question) {
     msg.scrollIntoView({ block: "nearest", behavior: "smooth" });
 
     try {
+        // Route to a playful tool when the question is clearly about one.
+        const [best] = search(question, 1);
+        if (best && TOOLS[best.d.id] && best.score > 2) {
+            const { call, text } = TOOLS[best.d.id](best.d);
+            addTraceStep(steps, "plan", "route", "playful question → use a tool instead of the model");
+            addTraceStep(steps, "tool", call.replace("()", ""), "→ done");
+            summary.textContent = "Trace · routed to " + call;
+            await new Promise((r) => setTimeout(r, 350));
+            answer.textContent = text;
+            history.push({ q: question, a: text });
+            return;
+        }
+
         const queries = await plan(question);
         addTraceStep(steps, "plan", "plan", "search for " + queries.map((q) => `"${q}"`).join(", "));
 
@@ -123,12 +144,12 @@ async function ask(question) {
         }
         // Backstop: also search the visitor's own wording.
         search(question, 2).forEach((h) => found.set(h.d.id, h.d));
-        const bio = KB.find((d) => d.id === "bio");
-        found.set(bio.id, bio);
-        const facts = [...found.values()].slice(0, 6);
+        // The search decides what the model reads first; the rest of the CV follows, so nothing is missed.
+        const top = [...found.values()].slice(0, 6);
+        const rest = KB.filter((d) => !found.has(d.id));
 
-        summary.textContent = `Trace · ${queries.length} plan step${queries.length > 1 ? "s" : ""}, ${facts.length} sources`;
-        addTraceStep(steps, "answer", "answer", "writing from " + facts.length + " CV entries");
+        summary.textContent = `Trace · ${queries.length} search${queries.length > 1 ? "es" : ""}, ${top.length} top matches`;
+        addTraceStep(steps, "answer", "answer", `reading ${top.length} top matches first, then the rest of the CV`);
 
         const messages = [
             { role: "system", content:
@@ -138,12 +159,13 @@ async function ask(question) {
                 "2. If the facts do not answer the question, reply: " +
                 "\"I don't know that from his CV. You could ask him at andreas.varvarigos@yale.edu.\"\n" +
                 "3. Call him Andreas. Answer in 1 to 4 plain sentences.\n" +
-                "4. For personal questions (hobbies, music, food), a light, playful tone is welcome.\n\nFacts:\n" +
-                facts.map((f) => `- [${f.title}] ${f.text}`).join("\n") },
+                "4. For personal questions (hobbies, music, food), a light, playful tone is welcome.\n\n" +
+                "Most relevant facts:\n" + top.map((f) => `- [${f.title}] ${f.text}`).join("\n") +
+                "\n\nOther facts:\n" + rest.map((f) => `- [${f.title}] ${f.text}`).join("\n") },
             ...history.slice(-2).flatMap((h) => [{ role: "user", content: h.q }, { role: "assistant", content: h.a }]),
             { role: "user", content: question },
         ];
-        const stream = await engine.chat.completions.create({ messages, temperature: 0.2, max_tokens: 220, stream: true });
+        const stream = await engine.chat.completions.create({ messages, temperature: 0, max_tokens: 220, stream: true });
         let text = "";
         for await (const chunk of stream) {
             text += chunk.choices[0]?.delta?.content || "";
@@ -152,7 +174,8 @@ async function ask(question) {
         history.push({ q: question, a: text });
     } catch (e) {
         console.error(e);
-        answer.textContent = "Something went wrong running the model: " + e.message;
+        answer.textContent = engine ? "Something went wrong running the model: " + e.message
+            : "Stopped: the model was unloaded to free memory. Load it again to keep chatting.";
     } finally {
         busy = false;
         form.querySelector("button").disabled = false;
@@ -169,18 +192,37 @@ form.addEventListener("submit", (e) => {
 });
 root.querySelectorAll(".chat-suggest .pg-chip").forEach((b) => b.addEventListener("click", () => ask(b.textContent)));
 
+registerDisposer("llm", async () => {
+    const e = engine, w = worker;
+    engine = null;
+    worker = null;
+    try { if (e) await e.unload(); } catch (err) { console.warn(err); }
+    if (w) w.terminate();
+});
+
 setupLoader(root, {
+    group: "llm",
     supported: () => ("gpu" in navigator ? true :
         "This demo needs WebGPU, which your browser doesn't offer. Try a recent Chrome or Edge on a desktop."),
     load: async (report) => {
         report(0, "Loading WebLLM…");
         const webllm = await import(WEBLLM);
-        engine = await webllm.CreateMLCEngine(MODEL, {
-            initProgressCallback: (p) => report(p.progress, p.text.replace(/\[.*?\]\s*/, "")),
-        });
+        worker = new Worker(new URL("./llm-worker.js", import.meta.url), { type: "module" });
+        try {
+            engine = await webllm.CreateWebWorkerMLCEngine(worker, MODEL, {
+                initProgressCallback: (p) => report(p.progress, p.text.replace(/\[.*?\]\s*/, "")),
+            });
+        } catch (e) {
+            worker.terminate();
+            worker = null;
+            throw e;
+        }
     },
     done: () => {
         chat.hidden = false;
         input.focus({ preventScroll: true });
+    },
+    teardown: () => {
+        chat.hidden = true;
     },
 });
