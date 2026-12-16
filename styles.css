@@ -14,9 +14,92 @@
     --amber-tint: #fdf4e6;
     --violet: #7445b8;
     --violet-tint: #f4effb;
+    --card: #ffffff;
+    --chip: #f4f4f6;
+    --chip-2: #f0f0f3;
+    --chip-ink: #3a3b42;
+    --track: #ececef;
+    --hl-band: #dfe8fb;
+    --strong: #000000;
+    --on-strong: #ffffff;
+    --topbar-bg: rgba(255, 255, 255, 0.86);
     --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0e0f12;
+    --surface: #16171b;
+    --card: #141519;
+    --text: #d9dae0;
+    --heading: #f3f3f6;
+    --muted: #a3a5af;
+    --muted-2: #767884;
+    --line: #23252b;
+    --line-strong: #32343c;
+    --accent: #7097ff;
+    --accent-ink: #a3bcff;
+    --accent-tint: rgba(112, 151, 255, 0.14);
+    --amber: #e5a65e;
+    --amber-tint: rgba(229, 166, 94, 0.14);
+    --violet: #b996f2;
+    --violet-tint: rgba(185, 150, 242, 0.15);
+    --chip: #1d1f24;
+    --chip-2: #24262c;
+    --chip-ink: #c8c9d0;
+    --track: #2a2c33;
+    --hl-band: rgba(112, 151, 255, 0.32);
+    --strong: #ffffff;
+    --on-strong: #0e0f12;
+    --topbar-bg: rgba(14, 15, 18, 0.84);
+}
+
+/* ---------- theme toggle ---------- */
+
+.theme-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-left: 6px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+
+.theme-toggle:hover {
+    color: var(--heading);
+    background: var(--chip);
+    border-color: var(--line-strong);
+}
+
+.theme-toggle svg {
+    width: 16px;
+    height: 16px;
+}
+
+.theme-toggle .i-sun,
+:root[data-theme="dark"] .theme-toggle .i-moon {
+    display: none;
+}
+
+:root[data-theme="dark"] .theme-toggle .i-sun {
+    display: block;
+}
+
+:root[data-theme="dark"] .publication-image {
+    background: #ffffff;
+    border-color: transparent;
+}
+
+:root[data-theme="dark"] .profile-image {
+    background: #1d1f24;
 }
 
 * {
@@ -93,7 +176,7 @@ li {
     left: 50%;
     width: 100vw;
     transform: translateX(-50%);
-    background: rgba(255, 255, 255, 0.86);
+    background: var(--topbar-bg);
     border-bottom: 1px solid var(--line);
     backdrop-filter: saturate(1.4) blur(12px);
     -webkit-backdrop-filter: saturate(1.4) blur(12px);
@@ -124,13 +207,13 @@ li {
 
 .topnav a:hover {
     color: var(--heading);
-    background: #f4f4f6;
+    background: var(--chip);
     text-decoration: none;
 }
 
 .topnav a.active {
     color: var(--heading);
-    background: #f0f0f3;
+    background: var(--chip-2);
 }
 
 /* ---------- layout ---------- */
@@ -154,7 +237,7 @@ li {
     aspect-ratio: 1 / 1;
     object-fit: cover;
     border-radius: 50%;
-    background: #f4f4f6;
+    background: var(--chip);
 }
 
 .profile-card h1 {
@@ -270,13 +353,13 @@ a.meta-value:hover {
 .hl {
     font-weight: 600;
     color: var(--heading);
-    background: linear-gradient(transparent 62%, #dfe8fb 62%);
+    background: linear-gradient(transparent 62%, var(--hl-band) 62%);
     padding: 0 1px;
 }
 
 .kw {
     font-weight: 700;
-    color: #000000;
+    color: var(--strong);
 }
 
 .section-lede {
@@ -294,8 +377,8 @@ a.meta-value:hover {
 .chip-row span {
     border-radius: 999px;
     padding: 6px 13px;
-    background: #f4f4f6;
-    color: #3a3b42;
+    background: var(--chip);
+    color: var(--chip-ink);
     font-weight: 500;
     font-size: 0.8rem;
     transition: background 0.15s, color 0.15s;
@@ -337,7 +420,7 @@ a.meta-value:hover {
     padding: 12px;
     border-radius: 14px;
     border: 1px solid var(--line);
-    background: #ffffff;
+    background: var(--card);
     transition: box-shadow 0.2s;
 }
 
@@ -391,13 +474,13 @@ a.meta-value:hover {
     padding: 11px 20px;
     border-radius: 999px;
     background: var(--heading);
-    color: #ffffff;
+    color: var(--on-strong);
     font-weight: 500;
     font-size: 0.9rem;
 }
 
 .button-link:hover {
-    color: #ffffff;
+    color: var(--on-strong);
     text-decoration: none;
     background: var(--accent);
 }
@@ -423,7 +506,7 @@ a.meta-value:hover {
 .research-card {
     display: flex;
     flex-direction: column;
-    background: #ffffff;
+    background: var(--card);
     border: 1px solid var(--line);
     border-radius: 18px;
     padding: 22px 22px 18px;
@@ -454,7 +537,7 @@ a.meta-value:hover {
 }
 
 .ri-node {
-    fill: #ffffff;
+    fill: var(--card);
 }
 
 .ri-node.accent {
@@ -464,7 +547,7 @@ a.meta-value:hover {
 
 .ri-soft {
     fill: none;
-    stroke: #cfd0d6;
+    stroke: var(--line-strong);
     stroke-width: 1.2;
 }
 
@@ -512,7 +595,7 @@ a.meta-value:hover {
     font-size: 0.75rem;
     line-height: 1.4;
     color: var(--muted);
-    background: #f4f4f6;
+    background: var(--chip);
     border-radius: 6px;
     padding: 3px 8px;
 }
@@ -647,7 +730,7 @@ a.meta-value:hover {
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: #ffffff;
+    background: var(--card);
     border: 2px solid var(--accent);
     z-index: 1;
 }
@@ -700,7 +783,7 @@ a.meta-value:hover {
     display: inline-block;
     font-size: 0.72rem;
     font-weight: 600;
-    color: #ffffff;
+    color: var(--on-strong);
     background: var(--heading);
     padding: 1px 8px;
     border-radius: 6px;
@@ -853,7 +936,7 @@ a.meta-value:hover {
 }
 
 .role:hover .role-date {
-    background: #ffffff;
+    background: var(--card);
 }
 
 .role-org {
@@ -885,7 +968,7 @@ a.meta-value:hover {
     color: var(--muted);
     padding: 2px 9px;
     border-radius: 6px;
-    background: #f3f3f5;
+    background: var(--chip);
 }
 
 .role-facts {
@@ -925,7 +1008,7 @@ a.meta-value:hover {
     padding: 20px;
     border: 1px solid var(--line);
     border-radius: 16px;
-    background: #ffffff;
+    background: var(--card);
     transition: box-shadow 0.2s, border-color 0.2s;
 }
 

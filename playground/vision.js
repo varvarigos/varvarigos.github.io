@@ -147,7 +147,7 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
         const ctx = timeline.getContext("2d");
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = "#f1f1f4";
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--track").trim() || "#f1f1f4";
         ctx.fillRect(0, 0, w, h);
         const now = performance.now();
         history = history.filter((e) => now - e.t < WINDOW_MS + 2000);
