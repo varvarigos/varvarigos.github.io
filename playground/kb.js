@@ -112,7 +112,7 @@ export const KB = [
         id: "fun-music",
         title: "Music",
         tags: "hobbies hobby fun free time personal music musician instrument play guitar bouzouki greek bands artists favourite favorite listen bob dylan pink floyd rock",
-        text: "Outside research, Andreas plays the guitar and the Greek bouzouki. His musical heroes include Bob Dylan and Pink Floyd, so expect a lot of harmonica and very long guitar solos.",
+        text: "Outside research, Andreas plays the guitar and the Greek bouzouki. His musical heroes are Bob Dylan and Pink Floyd.",
     },
     {
         id: "fun-games",

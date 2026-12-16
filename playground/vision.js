@@ -265,6 +265,7 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
 
     setupLoader(root, {
         group: "clip",
+        cacheNames: ["transformers-cache"],
         load: async (report) => {
             clipModule = (await loadClip(report)).tf;
             report(1, "Encoding labels…");
@@ -445,6 +446,7 @@ function tsne(X, { perplexity = 8, iters = 700, seed = 7 } = {}) {
 
     setupLoader(root, {
         group: "clip",
+        cacheNames: ["transformers-cache"],
         load: async (report) => {
             const { tf } = await loadClip(report);
             const embs = [];

@@ -5,6 +5,7 @@ const demos = [];
 const disposers = {};
 
 const AWAY = "Unloaded to free memory while you were away. The model is cached, so loading it again is quick.";
+const MANUAL = "Model unloaded. It's cached, so loading it again only takes a moment.";
 const SWAPPED = "Unloaded while another demo runs, to keep your computer responsive. Loading it again is quick.";
 
 export function registerDisposer(group, dispose) {
@@ -29,7 +30,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", () => unloadAll(AWAY));
 
-export function setupLoader(root, { group, supported, load, done, teardown }) {
+export function setupLoader(root, { group, supported, load, done, teardown, cacheNames = [] }) {
     const box = root.querySelector("[data-loader]");
     const btn = box.querySelector("[data-load]");
     const prog = box.querySelector(".pg-progress");
@@ -45,10 +46,39 @@ export function setupLoader(root, { group, supported, load, done, teardown }) {
         return;
     }
 
+    // "Unload model" button, shown next to the model badge while the model is loaded.
+    const unloadBtn = document.createElement("button");
+    unloadBtn.type = "button";
+    unloadBtn.className = "pg-btn small ghost unload-btn";
+    unloadBtn.textContent = "Unload model";
+    unloadBtn.hidden = true;
+    root.querySelector(".pg-model").appendChild(unloadBtn);
+    unloadBtn.addEventListener("click", () => unloadGroup(group, MANUAL));
+
+    // "Delete downloaded files": clears this model's browser cache, shown while unloaded and cached.
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "pg-link delete-btn";
+    delBtn.textContent = "Delete downloaded files";
+    delBtn.hidden = true;
+    box.appendChild(delBtn);
+    const refreshCache = async () => {
+        if (!("caches" in window) || !cacheNames.length) return;
+        const has = await Promise.all(cacheNames.map((n) => caches.has(n)));
+        delBtn.hidden = !has.some(Boolean) || demo.state !== "idle";
+    };
+    delBtn.addEventListener("click", async () => {
+        await Promise.all(cacheNames.map((n) => caches.delete(n)));
+        demos.filter((d) => d.group === group).forEach((d) => d.refreshCache());
+        status.textContent = "Downloaded files deleted. Loading again will download the model from scratch.";
+    });
+
     const demo = {
         group,
+        refreshCache,
         state: "idle",
         reset(message) {
+            unloadBtn.hidden = true;
             if (teardown) teardown();
             demo.state = "idle";
             box.hidden = false;
@@ -56,9 +86,11 @@ export function setupLoader(root, { group, supported, load, done, teardown }) {
             btn.hidden = false;
             btn.textContent = label;
             status.textContent = message || hint;
+            refreshCache();
         },
     };
     demos.push(demo);
+    refreshCache();
 
     const report = (frac, text) => {
         prog.hidden = false;
@@ -68,6 +100,7 @@ export function setupLoader(root, { group, supported, load, done, teardown }) {
 
     btn.addEventListener("click", async () => {
         btn.hidden = true;
+        delBtn.hidden = true;
         report(0, "Starting…");
         // Free the other model family before loading this one.
         const others = [...new Set(demos.map((d) => d.group))].filter((g) => g !== group);
@@ -77,6 +110,7 @@ export function setupLoader(root, { group, supported, load, done, teardown }) {
             await load(report);
             demo.state = "ready";
             box.hidden = true;
+            unloadBtn.hidden = false;
             done();
             if (document.hidden) unloadGroup(group, AWAY);
         } catch (e) {
@@ -85,6 +119,7 @@ export function setupLoader(root, { group, supported, load, done, teardown }) {
             prog.hidden = true;
             btn.hidden = false;
             btn.textContent = "Try again";
+            refreshCache();
             status.textContent = "Couldn't load the model: " + (e && e.message ? e.message : e);
         }
     });

@@ -136,14 +136,14 @@ async function ask(question) {
         const queries = await plan(question);
         addTraceStep(steps, "plan", "plan", "search for " + queries.map((q) => `"${q}"`).join(", "));
 
+        // The visitor's own wording ranks first, then the planner's searches.
         const found = new Map();
+        search(question, 3).forEach((h) => found.set(h.d.id, h.d));
         for (const q of queries) {
             const hits = search(q);
             addTraceStep(steps, "tool", "search_cv", `("${q}") → ` + (hits.length ? hits.map((h) => h.d.title).join("; ") : "no matches"));
             hits.forEach((h) => found.set(h.d.id, h.d));
         }
-        // Backstop: also search the visitor's own wording.
-        search(question, 2).forEach((h) => found.set(h.d.id, h.d));
         // The search decides what the model reads first; the rest of the CV follows, so nothing is missed.
         const top = [...found.values()].slice(0, 6);
         const rest = KB.filter((d) => !found.has(d.id));
@@ -155,17 +155,18 @@ async function ask(question) {
             { role: "system", content:
                 "You answer visitors' questions on Andreas Varvarigos's personal website.\n" +
                 "Rules:\n" +
-                "1. Use ONLY the facts below. Never guess or add anything that is not stated in them.\n" +
+                "1. Use ONLY the facts below, staying close to their wording. Do not explain how or why, and never " +
+                "add methods, models, results, purposes or other details that are not written in the facts.\n" +
                 "2. If the facts do not answer the question, reply: " +
                 "\"I don't know that from his CV. You could ask him at andreas.varvarigos@yale.edu.\"\n" +
-                "3. Call him Andreas. Answer in 1 to 4 plain sentences.\n" +
+                "3. Call him Andreas. Answer in 1 to 3 short sentences.\n" +
                 "4. For personal questions (hobbies, music, food), a light, playful tone is welcome.\n\n" +
                 "Most relevant facts:\n" + top.map((f) => `- [${f.title}] ${f.text}`).join("\n") +
                 "\n\nOther facts:\n" + rest.map((f) => `- [${f.title}] ${f.text}`).join("\n") },
             ...history.slice(-2).flatMap((h) => [{ role: "user", content: h.q }, { role: "assistant", content: h.a }]),
             { role: "user", content: question },
         ];
-        const stream = await engine.chat.completions.create({ messages, temperature: 0, max_tokens: 220, stream: true });
+        const stream = await engine.chat.completions.create({ messages, temperature: 0, max_tokens: 160, stream: true });
         let text = "";
         for await (const chunk of stream) {
             text += chunk.choices[0]?.delta?.content || "";
@@ -202,6 +203,7 @@ registerDisposer("llm", async () => {
 
 setupLoader(root, {
     group: "llm",
+    cacheNames: ["webllm/config", "webllm/model", "webllm/wasm"],
     supported: () => ("gpu" in navigator ? true :
         "This demo needs WebGPU, which your browser doesn't offer. Try a recent Chrome or Edge on a desktop."),
     load: async (report) => {

@@ -674,3 +674,32 @@
         padding: 20px 18px;
     }
 }
+
+.unload-btn {
+    margin-top: 8px;
+    justify-self: end;
+}
+
+.unload-btn[hidden] {
+    display: none;
+}
+
+.pg-link {
+    font: inherit;
+    font-size: 0.8rem;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.pg-link:hover {
+    color: #b42318;
+}
+
+.pg-link[hidden] {
+    display: none;
+}
