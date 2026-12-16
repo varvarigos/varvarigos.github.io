@@ -1,7 +1,7 @@
-// 02 · Zero-shot frame-by-frame video labelling, and
-// 03 · a joint text-image embedding map. Both use one CLIP model, loaded once.
+// Two CLIP demos sharing one model: zero-shot frame-by-frame video labelling,
+// and "Where does CLIP look?" (crop-based text-to-region heatmaps).
 import { setupLoader, registerDisposer } from "./loader.js";
-import { PHOTOS } from "./photos.js";
+import { LOOK_PHOTOS } from "./look-photos.js";
 
 const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
 const MODEL = "Xenova/clip-vit-base-patch32";
@@ -277,199 +277,212 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
 })();
 
 // =====================================================================
-// 03 · Embedding map
+// Where does CLIP look?
 // =====================================================================
-
-// Small exact t-SNE, enough for a few dozen points.
-function tsne(X, { perplexity = 8, iters = 700, seed = 7 } = {}) {
-    const n = X.length;
-    let s = seed;
-    const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    const gauss = () => Math.sqrt(-2 * Math.log(rand() + 1e-12)) * Math.cos(2 * Math.PI * rand());
-
-    const D = X.map((a) => X.map((b) => Math.max(0, 2 - 2 * dot(a, b))));
-    const P = Array.from({ length: n }, () => new Float64Array(n));
-    const H = Math.log(perplexity);
-    for (let i = 0; i < n; i++) {
-        let lo = 0, hi = Infinity, beta = 1;
-        for (let it = 0; it < 60; it++) {
-            let sum = 0, hsum = 0;
-            for (let j = 0; j < n; j++) {
-                if (j === i) { P[i][j] = 0; continue; }
-                P[i][j] = Math.exp(-D[i][j] * beta);
-                sum += P[i][j];
-            }
-            for (let j = 0; j < n; j++) { P[i][j] /= sum || 1; if (P[i][j] > 1e-12) hsum -= P[i][j] * Math.log(P[i][j]); }
-            if (Math.abs(hsum - H) < 1e-5) break;
-            if (hsum > H) { lo = beta; beta = hi === Infinity ? beta * 2 : (beta + hi) / 2; }
-            else { hi = beta; beta = (beta + lo) / 2; }
-        }
-    }
-    const Ps = Array.from({ length: n }, (_, i) => Float64Array.from({ length: n }, (_, j) => Math.max((P[i][j] + P[j][i]) / (2 * n), 1e-12)));
-
-    const Y = Array.from({ length: n }, () => [gauss() * 1e-2, gauss() * 1e-2]);
-    const U = Array.from({ length: n }, () => [0, 0]);
-    const G = Array.from({ length: n }, () => [1, 1]);
-    for (let it = 0; it < iters; it++) {
-        const exag = it < 120 ? 4 : 1;
-        const mom = it < 250 ? 0.5 : 0.8;
-        const num = Array.from({ length: n }, () => new Float64Array(n));
-        let qsum = 0;
-        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-            const dx = Y[i][0] - Y[j][0], dy = Y[i][1] - Y[j][1];
-            const q = 1 / (1 + dx * dx + dy * dy);
-            num[i][j] = num[j][i] = q;
-            qsum += 2 * q;
-        }
-        for (let i = 0; i < n; i++) {
-            let gx = 0, gy = 0;
-            for (let j = 0; j < n; j++) {
-                if (i === j) continue;
-                const m = (exag * Ps[i][j] - num[i][j] / qsum) * num[i][j];
-                gx += 4 * m * (Y[i][0] - Y[j][0]);
-                gy += 4 * m * (Y[i][1] - Y[j][1]);
-            }
-            const g = [gx, gy];
-            for (let d = 0; d < 2; d++) {
-                G[i][d] = Math.sign(g[d]) !== Math.sign(U[i][d]) ? G[i][d] + 0.2 : Math.max(0.01, G[i][d] * 0.8);
-                U[i][d] = mom * U[i][d] - 100 * G[i][d] * g[d];
-            }
-        }
-        let mx = 0, my = 0;
-        for (let i = 0; i < n; i++) { Y[i][0] += U[i][0]; Y[i][1] += U[i][1]; mx += Y[i][0]; my += Y[i][1]; }
-        for (let i = 0; i < n; i++) { Y[i][0] -= mx / n; Y[i][1] -= my / n; }
-    }
-    // Normalise into [0.06, 0.94].
-    const xs = Y.map((p) => p[0]), ys = Y.map((p) => p[1]);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    return Y.map(([x, y]) => [0.06 + 0.88 * (x - x0) / (x1 - x0 || 1), 0.06 + 0.88 * (y - y0) / (y1 - y0 || 1)]);
-}
-
 (() => {
-    const root = document.getElementById("map");
-    const ui = root.querySelector(".map-ui");
-    const canvas = root.querySelector(".map-canvas");
-    const results = root.querySelector(".map-results");
-    const form = root.querySelector(".map-form");
-    let points = [];   // { emb, pos, el, photo }
-    let pin = null;
+    const root = document.getElementById("look");
+    const ui = root.querySelector(".look-ui");
+    const canvas = root.querySelector(".look-canvas");
+    const busy = root.querySelector(".look-busy");
+    const busyText = busy.querySelector("span");
+    const form = root.querySelector(".look-form");
+    const input = form.querySelector("input");
+    const suggest = root.querySelector(".look-suggest");
+    const scoreEl = root.querySelector(".look-score");
+    const thumbs = root.querySelector(".look-thumbs");
+    const CROP = document.createElement("canvas");
+    CROP.width = CROP.height = 224;
+    const cctx = CROP.getContext("2d", { willReadFrequently: true });
 
-    function place(el, [x, y]) {
-        el.style.left = x * 100 + "%";
-        el.style.top = y * 100 + "%";
-    }
+    let img = null;          // current HTMLImageElement
+    let crops = [];          // { x, y, s, emb }
+    let whole = null;        // embedding of the whole photo
+    let textEmb = null;
+    let phrase = "";
+    let token = 0;           // cancels work for a previous photo
+    let tf = null;
 
-    function addThumb(src, title, pos, extra) {
-        const el = document.createElement("img");
-        el.src = src;
-        el.alt = "";
-        el.title = title;
-        el.className = "map-thumb" + (extra ? " " + extra : "");
-        place(el, pos);
-        canvas.appendChild(el);
-        return el;
-    }
-
-    function showNeighbours(emb, label, isText) {
-        const ranked = points
-            .map((p) => ({ p, s: dot(emb, p.emb) }))
-            .filter((r) => !r.p.user || !isText)
-            .sort((a, b) => b.s - a.s);
-        const top = ranked.slice(0, 5);
-        points.forEach((p) => p.el.classList.remove("hit", "dim"));
-        points.forEach((p) => p.el.classList.add("dim"));
-        top.forEach((r, i) => { r.p.el.classList.remove("dim"); r.p.el.classList.add("hit"); r.p.el.style.setProperty("--rank", i); });
-
-        // Pin the query next to its closest photos (weighted by similarity).
-        const near = top.slice(0, 3);
-        const w = near.map((r) => Math.exp(LOGIT_SCALE * (r.s - near[0].s) / 10));
-        const ws = w.reduce((a, b) => a + b, 0);
-        const pos = [0, 1].map((d) => near.reduce((acc, r, i) => acc + r.p.pos[d] * w[i], 0) / ws);
-        if (!pin) {
-            pin = document.createElement("div");
-            pin.className = "map-pin";
-            canvas.appendChild(pin);
+    function cropBoxes(W, H) {
+        const boxes = [];
+        for (const frac of [0.32, 0.55]) {
+            const s = Math.round(frac * Math.min(W, H));
+            const stride = s / 2;
+            const nx = Math.ceil((W - s) / stride) + 1, ny = Math.ceil((H - s) / stride) + 1;
+            for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+                boxes.push({
+                    x: nx > 1 ? Math.round(i * (W - s) / (nx - 1)) : 0,
+                    y: ny > 1 ? Math.round(j * (H - s) / (ny - 1)) : 0,
+                    s,
+                });
+            }
         }
-        pin.textContent = label;
-        place(pin, pos);
+        // Score small crops first, centre outwards, so the picture fills in nicely.
+        return boxes.sort((a, b) => a.s - b.s);
+    }
 
-        results.replaceChildren(...top.map((r) => {
-            const li = document.createElement("li");
-            const im = document.createElement("img");
-            im.src = r.p.el.src;
-            im.alt = "";
-            const sc = document.createElement("span");
-            sc.textContent = "cos " + r.s.toFixed(3);
-            li.append(im, sc);
-            li.addEventListener("mouseenter", () => r.p.el.classList.add("focus"));
-            li.addEventListener("mouseleave", () => r.p.el.classList.remove("focus"));
-            return li;
+    function draw() {
+        if (!img) return;
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth, h = Math.round(w * img.naturalHeight / img.naturalWidth);
+        canvas.style.height = h + "px";
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const scored = crops.filter((c) => c.emb);
+        if (!textEmb || !scored.length) return;
+
+        const W = img.naturalWidth, H = img.naturalHeight, k = w / W;
+        const sims = scored.map((c) => dot(textEmb, c.emb));
+        const lo = Math.min(...sims), hi = Math.max(...sims);
+        const GX = 48, GY = Math.round(48 * H / W);
+        // Each cell takes its best-matching covering crop (small crops count fully, large ones a bit less).
+        const val = new Float32Array(GX * GY);
+        const small = Math.min(...scored.map((c) => c.s));
+        scored.forEach((c, n) => {
+            const z = (hi > lo ? (sims[n] - lo) / (hi - lo) : 0) * (c.s === small ? 1 : 0.85);
+            const x0 = Math.floor(c.x / W * GX), x1 = Math.ceil((c.x + c.s) / W * GX);
+            const y0 = Math.floor(c.y / H * GY), y1 = Math.ceil((c.y + c.s) / H * GY);
+            for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+                val[y * GX + x] = Math.max(val[y * GX + x], z);
+            }
+        });
+        let mx = 0;
+        for (let i = 0; i < val.length; i++) mx = Math.max(mx, val[i]);
+
+        // Dim everything, then let the matching regions through.
+        const mask = document.createElement("canvas");
+        mask.width = GX;
+        mask.height = GY;
+        const mctx = mask.getContext("2d");
+        const data = mctx.createImageData(GX, GY);
+        for (let i = 0; i < val.length; i++) {
+            const v = mx ? Math.pow(val[i] / mx, 3) : 0;
+            data.data[i * 4] = 12;
+            data.data[i * 4 + 1] = 14;
+            data.data[i * 4 + 2] = 22;
+            data.data[i * 4 + 3] = Math.round(255 * 0.86 * (1 - v));
+        }
+        mctx.putImageData(data, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(mask, 0, 0, w, h);
+
+        // Outline the single best crop.
+        const best = scored[sims.indexOf(hi)];
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.roundRect(best.x * k, best.y * k, best.s * k, best.s * k, 10);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const full = whole ? dot(textEmb, whole) : null;
+        scoreEl.innerHTML = `<span class="look-phrase"></span><span class="look-num">best region <b>${hi.toFixed(3)}</b></span>` +
+            (full != null ? `<span class="look-num">whole photo <b>${full.toFixed(3)}</b></span>` : "") +
+            `<span class="look-hint">${hi - (full ?? hi) > 0.02 ? "A crop matches better than the whole photo: CLIP found it locally." : "Similar scores everywhere: the phrase fits the scene as a whole, or isn't there."}</span>`;
+        scoreEl.querySelector(".look-phrase").textContent = "\u201c" + phrase + "\u201d";
+    }
+
+    async function setPhrase(p) {
+        phrase = p.trim();
+        if (!phrase) return;
+        input.value = phrase;
+        suggest.querySelectorAll(".pg-chip").forEach((b) => b.classList.toggle("active", b.textContent === phrase));
+        [textEmb] = await embedTexts(["a photo of " + phrase]);
+        draw();
+    }
+
+    async function embedCanvas() {
+        return embedImage(tf.RawImage.fromCanvas(CROP));
+    }
+
+    async function selectPhoto(src, phrases, el) {
+        const my = ++token;
+        thumbs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === el));
+        img = await new Promise((res, rej) => {
+            const im = new Image();
+            im.onload = () => res(im);
+            im.onerror = rej;
+            im.src = src;
+        });
+        if (my !== token) return;
+        crops = cropBoxes(img.naturalWidth, img.naturalHeight);
+        whole = null;
+        scoreEl.replaceChildren();
+        suggest.replaceChildren(...phrases.map((p) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "pg-chip";
+            b.textContent = p;
+            b.addEventListener("click", () => setPhrase(p));
+            return b;
         }));
-        return pos;
+        draw();
+        if (phrases.length) await setPhrase(phrases[0]);
+        else { textEmb = null; input.value = ""; input.focus({ preventScroll: true }); }
+
+        busy.hidden = false;
+        const W = img.naturalWidth, H = img.naturalHeight, side = Math.min(W, H);
+        cctx.drawImage(img, (W - side) / 2, (H - side) / 2, side, side, 0, 0, 224, 224);
+        try {
+            whole = await embedCanvas();
+            for (let n = 0; n < crops.length; n++) {
+                if (my !== token) return;
+                busyText.textContent = `Scoring crops ${n + 1} / ${crops.length}`;
+                const c = crops[n];
+                cctx.drawImage(img, c.x, c.y, c.s, c.s, 0, 0, 224, 224);
+                c.emb = await embedCanvas();
+                if (n % 3 === 2 || n === crops.length - 1) draw();
+            }
+        } catch {
+            return; // model unloaded mid-way
+        }
+        if (my === token) busy.hidden = true;
     }
 
-    async function query(text) {
-        const [emb] = await embedTexts(["a photo of " + text]);
-        showNeighbours(emb, "“" + text + "”", true);
-    }
+    LOOK_PHOTOS.forEach((p, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "look-thumb";
+        b.title = "Photo: " + p.author + " (Unsplash)";
+        b.innerHTML = `<img src="${p.src}" alt="">`;
+        b.addEventListener("click", () => selectPhoto(p.src, p.phrases, b));
+        thumbs.appendChild(b);
+    });
 
     form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const t = form.querySelector("input").value.trim();
-        if (t) query(t);
+        setPhrase(input.value);
     });
-    root.querySelectorAll(".map-suggest .pg-chip").forEach((b) => b.addEventListener("click", () => {
-        form.querySelector("input").value = b.textContent;
-        query(b.textContent);
-    }));
 
-    root.querySelector("[data-photo]").addEventListener("change", async (e) => {
+    root.querySelector("[data-photo]").addEventListener("change", (e) => {
         const file = e.target.files[0];
         e.target.value = "";
-        if (!file) return;
-        const { tf } = await clipPromise;
-        const url = URL.createObjectURL(file);
-        const emb = await embedImage(await tf.RawImage.fromURL(url));
-        const pos = showNeighbours(emb, "your photo", false);
-        const jitter = pos.map((v) => Math.min(0.96, Math.max(0.04, v + 0.035)));
-        const el = addThumb(url, "Your photo (stays on your device)", jitter, "user");
-        points.push({ emb, pos: jitter, el, user: true });
-        if (pin) place(pin, [jitter[0], Math.max(0.03, jitter[1] - 0.07)]);
+        if (file) selectPhoto(URL.createObjectURL(file), [], null);
     });
 
-    canvas.addEventListener("click", (e) => {
-        if (e.target !== canvas) return;
-        points.forEach((p) => p.el.classList.remove("hit", "dim"));
-        if (pin) { pin.remove(); pin = null; }
-        results.replaceChildren();
-    });
+    window.addEventListener("resize", draw);
 
     setupLoader(root, {
         group: "clip",
         cacheNames: ["transformers-cache"],
         load: async (report) => {
-            const { tf } = await loadClip(report);
-            const embs = [];
-            for (let i = 0; i < PHOTOS.length; i++) {
-                report(i / PHOTOS.length, `Embedding photos: ${i + 1} / ${PHOTOS.length}`);
-                const img = await tf.RawImage.fromURL(new URL(PHOTOS[i].src, import.meta.url).href);
-                embs.push(await embedImage(img));
-            }
-            report(1, "Laying out the map with t-SNE…");
-            await new Promise((r) => setTimeout(r, 30));
-            const pos = tsne(embs);
-            points = PHOTOS.map((ph, i) => ({
-                emb: embs[i], pos: pos[i], photo: ph,
-                el: addThumb(new URL(ph.src, import.meta.url).href, "Photo: " + ph.author + " (Unsplash)", pos[i]),
-            }));
+            tf = (await loadClip(report)).tf;
         },
-        done: () => { ui.hidden = false; },
+        done: () => {
+            ui.hidden = false;
+            const first = thumbs.querySelector("button");
+            selectPhoto(LOOK_PHOTOS[0].src, LOOK_PHOTOS[0].phrases, first);
+        },
         teardown: () => {
+            token++;
             ui.hidden = true;
-            points.forEach((p) => p.el.remove());
-            points = [];
-            if (pin) { pin.remove(); pin = null; }
-            results.replaceChildren();
+            busy.hidden = true;
+            textEmb = null;
         },
     });
 })();

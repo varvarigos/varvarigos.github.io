@@ -29,8 +29,8 @@
             <section class="pg-intro">
                 <h2>Playground</h2>
                 <p>
-                    Hands-on experiments with multimodal models and agents. Label your own video with words, see how
-                    images and language share one embedding space, or ask an agent about my work.
+                    Hands-on experiments with multimodal models and agents. Label your own video with words, see where a
+                    vision-language model looks when you describe a photo, or ask an agent about my work.
                 </p>
             </section>
 
@@ -91,15 +91,14 @@
             </section>
 
             <!-- 3. Embedding map -->
-            <section class="pg-card" id="map">
+            <section class="pg-card" id="look">
                 <div class="pg-card-head">
                     <div>
                         <span class="pg-tag">Vision and language</span>
-                        <h3>Words and images in one space</h3>
+                        <h3>Where does CLIP look?</h3>
                         <p class="pg-desc">
-                            CLIP maps photos and sentences into the same embedding space. The photos below are laid out
-                            by t-SNE on their image embeddings. Search with words, or add your own photo, and see
-                            which images it lands closest to.
+                            Describe something in the photo. CLIP scores dozens of crops of the image against your
+                            words, and the regions that match best light up.
                         </p>
                     </div>
                     <div class="pg-model">
@@ -109,37 +108,35 @@
                 </div>
 
                 <div class="pg-loader" data-loader>
-                    <button type="button" class="pg-btn" data-load>Load CLIP and build the map</button>
+                    <button type="button" class="pg-btn" data-load>Load CLIP</button>
                     <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
-                    <p class="pg-status" aria-live="polite">Uses the same CLIP model as the video demo, then embeds 61 photos and lays them out (about 20 s on a laptop).</p>
+                    <p class="pg-status" aria-live="polite">Uses the same CLIP model as the video demo. Leaving the tab unloads it and deletes the download.</p>
                 </div>
 
-                <div class="map-ui" hidden>
-                    <div class="map-controls">
-                        <form class="map-form">
-                            <input type="text" name="q" placeholder="Search the map with words, e.g. somewhere quiet by the water" autocomplete="off">
-                            <button type="submit" class="pg-btn">Search</button>
-                        </form>
-                        <label class="pg-btn ghost file-btn"><i class="fas fa-image" aria-hidden="true"></i> Add your photo
-                            <input type="file" accept="image/*" data-photo hidden>
-                        </label>
+                <div class="look-ui" hidden>
+                    <div class="look-stage">
+                        <div class="look-frame">
+                            <canvas class="look-canvas"></canvas>
+                            <div class="look-busy" hidden><span></span></div>
+                        </div>
+                        <div class="look-side">
+                            <form class="look-form">
+                                <input type="text" name="q" placeholder="Describe something in the photo" autocomplete="off">
+                                <button type="submit" class="pg-btn">Find</button>
+                            </form>
+                            <div class="look-suggest"></div>
+                            <div class="look-score" aria-live="polite"></div>
+                            <label class="pg-btn ghost file-btn"><i class="fas fa-image" aria-hidden="true"></i> Use your own photo
+                                <input type="file" accept="image/*" data-photo hidden>
+                            </label>
+                        </div>
                     </div>
-                    <div class="map-suggest">
-                        <button type="button" class="pg-chip">the ocean</button>
-                        <button type="button" class="pg-chip">a place to work</button>
-                        <button type="button" class="pg-chip">something to drink</button>
-                        <button type="button" class="pg-chip">old cars</button>
-                        <button type="button" class="pg-chip">a city at night</button>
-                        <button type="button" class="pg-chip">autumn</button>
-                    </div>
-                    <div class="map-stage">
-                        <div class="map-canvas" aria-label="Photo embedding map"></div>
-                        <ol class="map-results"></ol>
-                    </div>
+                    <div class="look-thumbs" role="group" aria-label="Choose a photo"></div>
                     <p class="pg-note">
-                        Text and image embeddings sit in different regions of CLIP's space (the "modality gap"), so a
-                        query is pinned next to its closest photos rather than projected directly.
-                        Photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a> via Lorem Picsum; hover a photo for its author.
+                        Each photo is cut into about 50 overlapping crops at two sizes. A region's brightness is how
+                        well the crops covering it match your phrase, relative to the rest of the photo, so something
+                        always lights up; the score shows how strong the best match really is.
+                        Photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a> via Lorem Picsum.
                     </p>
                 </div>
             </section>
