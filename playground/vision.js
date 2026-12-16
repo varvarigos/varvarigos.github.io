@@ -3,81 +3,65 @@
 import { setupLoader, registerDisposer } from "./loader.js";
 import { LOOK_PHOTOS } from "./look-photos.js";
 
-const TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
-const MODEL = "Xenova/clip-vit-base-patch32";
 const LOGIT_SCALE = 100;
+const SIZE = 224;
 
-// ---------- shared CLIP ----------
-let clipPromise = null;
+// ---------- shared CLIP, running in a Web Worker ----------
+let worker = null;
+let ready = null;
+let reqId = 0;
+const pending = new Map();
 const listeners = new Set();
+
+function call(type, payload = {}, transfer = []) {
+    if (!worker) return Promise.reject(new Error("CLIP is not loaded"));
+    return new Promise((resolve, reject) => {
+        const id = ++reqId;
+        pending.set(id, { resolve, reject });
+        worker.postMessage({ id, type, ...payload }, transfer);
+    });
+}
+
+function onMessage({ data }) {
+    const { id, type } = data;
+    if (type === "progress") {
+        const mb = (x) => Math.round(x / 1e6);
+        listeners.forEach((fn) => fn(data.loaded / data.total, `Downloading CLIP: ${mb(data.loaded)} / ${mb(data.total)} MB`));
+        return;
+    }
+    const p = pending.get(id);
+    if (!p) return;
+    pending.delete(id);
+    if (type === "error") p.reject(new Error(data.message));
+    else p.resolve(data.result);
+}
 
 function loadClip(report) {
     listeners.add(report);
-    if (!clipPromise) {
-        clipPromise = (async () => {
-            const tf = await import(TRANSFORMERS);
-            const files = new Map();
-            const progress_callback = (p) => {
-                if (p.status === "progress" && p.total) files.set(p.file, [p.loaded, p.total]);
-                let loaded = 0, total = 0;
-                files.forEach(([l, t]) => { loaded += l; total += t; });
-                const mb = (x) => Math.round(x / 1e6);
-                if (total) listeners.forEach((fn) => fn(loaded / total, `Downloading CLIP: ${mb(loaded)} / ${mb(total)} MB`));
-            };
-            const opts = { dtype: "q8", progress_callback };
-            const [tokenizer, processor, textModel, visionModel] = await Promise.all([
-                tf.AutoTokenizer.from_pretrained(MODEL),
-                tf.AutoProcessor.from_pretrained(MODEL),
-                tf.CLIPTextModelWithProjection.from_pretrained(MODEL, opts),
-                tf.CLIPVisionModelWithProjection.from_pretrained(MODEL, opts),
-            ]);
-            return { tf, tokenizer, processor, textModel, visionModel };
-        })();
-        clipPromise.catch(() => { clipPromise = null; });
+    if (!ready) {
+        worker = new Worker(new URL("./clip-worker.js", import.meta.url), { type: "module" });
+        worker.onmessage = onMessage;
+        worker.onerror = (e) => pending.forEach((p) => p.reject(new Error(e.message || "CLIP worker failed")));
+        ready = call("load");
+        ready.catch(() => { ready = null; if (worker) worker.terminate(); worker = null; });
     }
-    return clipPromise.finally(() => listeners.delete(report));
+    return ready.finally(() => listeners.delete(report));
 }
 
 registerDisposer("clip", async () => {
-    const p = clipPromise;
-    clipPromise = null;
-    if (!p) return;
-    try {
-        const m = await p;
-        await Promise.all([m.textModel.dispose(), m.visionModel.dispose()]);
-    } catch (e) {
-        console.warn(e);
-    }
+    if (worker) worker.terminate();
+    worker = null;
+    ready = null;
+    pending.forEach((p) => p.reject(new Error("CLIP was unloaded")));
+    pending.clear();
 });
 
-function rows(tensor) {
-    const [n, d] = tensor.dims;
-    const out = [];
-    for (let i = 0; i < n; i++) {
-        const v = tensor.data.slice(i * d, (i + 1) * d);
-        let norm = 0;
-        for (let j = 0; j < d; j++) norm += v[j] * v[j];
-        norm = Math.sqrt(norm);
-        for (let j = 0; j < d; j++) v[j] /= norm;
-        out.push(v);
-    }
-    return out;
-}
+const embedTexts = (texts) => call("text", { texts });
 
-async function embedTexts(texts) {
-    if (!clipPromise) throw new Error("CLIP is not loaded");
-    const { tokenizer, textModel } = await clipPromise;
-    const inputs = tokenizer(texts, { padding: true, truncation: true });
-    const { text_embeds } = await textModel(inputs);
-    return rows(text_embeds);
-}
-
-async function embedImage(image) {
-    if (!clipPromise) throw new Error("CLIP is not loaded");
-    const { processor, visionModel } = await clipPromise;
-    const inputs = await processor(image);
-    const { image_embeds } = await visionModel(inputs);
-    return rows(image_embeds)[0];
+// Embed one or more 224x224 canvases (or ImageData) in a single batch.
+async function embedPixels(list) {
+    const buffers = list.map((x) => x.data.buffer);
+    return call("images", { images: buffers, size: SIZE }, buffers);
 }
 
 const dot = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
@@ -187,9 +171,8 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
             if (video.readyState >= 2 && labels.length) {
                 const vw = video.videoWidth, vh = video.videoHeight, s = Math.min(vw, vh);
                 fctx.drawImage(video, (vw - s) / 2, (vh - s) / 2, s, s, 0, 0, 224, 224);
-                const img = clipModule.RawImage.fromCanvas(frame);
                 let emb;
-                try { emb = await embedImage(img); } catch { break; }
+                try { [emb] = await embedPixels([fctx.getImageData(0, 0, SIZE, SIZE)]); } catch { break; }
                 if (!running) break;
                 const raw = softmax(labels.map((l) => LOGIT_SCALE * dot(emb, l.emb)));
                 // Light temporal smoothing across frames.
@@ -208,7 +191,6 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
         }
     }
 
-    let clipModule = null;
     function start() {
         empty.hidden = true;
         stopBtn.hidden = false;
@@ -267,7 +249,7 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
         group: "clip",
         cacheNames: ["transformers-cache"],
         load: async (report) => {
-            clipModule = (await loadClip(report)).tf;
+            await loadClip(report);
             report(1, "Encoding labels…");
             await setLabels(["a person waving", "a person holding a phone", "a person drinking from a cup", "a person giving a thumbs up", "a person sitting still"]);
         },
@@ -300,7 +282,6 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
     let textEmb = null;
     let phrase = "";
     let token = 0;           // cancels work for a previous photo
-    let tf = null;
 
     function cropBoxes(W, H) {
         const boxes = [];
@@ -396,9 +377,6 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
         draw();
     }
 
-    async function embedCanvas() {
-        return embedImage(tf.RawImage.fromCanvas(CROP));
-    }
 
     async function selectPhoto(src, phrases, el) {
         const my = ++token;
@@ -427,16 +405,21 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
 
         busy.hidden = false;
         const W = img.naturalWidth, H = img.naturalHeight, side = Math.min(W, H);
-        cctx.drawImage(img, (W - side) / 2, (H - side) / 2, side, side, 0, 0, 224, 224);
+        const grab = (sx, sy, s) => {
+            cctx.drawImage(img, sx, sy, s, s, 0, 0, SIZE, SIZE);
+            return cctx.getImageData(0, 0, SIZE, SIZE);
+        };
         try {
-            whole = await embedCanvas();
-            for (let n = 0; n < crops.length; n++) {
+            [whole] = await embedPixels([grab((W - side) / 2, (H - side) / 2, side)]);
+            const BATCH = 6;
+            for (let n = 0; n < crops.length; n += BATCH) {
                 if (my !== token) return;
-                busyText.textContent = `Scoring crops ${n + 1} / ${crops.length}`;
-                const c = crops[n];
-                cctx.drawImage(img, c.x, c.y, c.s, c.s, 0, 0, 224, 224);
-                c.emb = await embedCanvas();
-                if (n % 3 === 2 || n === crops.length - 1) draw();
+                busyText.textContent = `Scoring crops ${Math.min(n + BATCH, crops.length)} / ${crops.length}`;
+                const batch = crops.slice(n, n + BATCH);
+                const embs = await embedPixels(batch.map((c) => grab(c.x, c.y, c.s)));
+                if (my !== token) return;
+                batch.forEach((c, i) => { c.emb = embs[i]; });
+                draw();
             }
         } catch {
             return; // model unloaded mid-way
@@ -471,7 +454,7 @@ const PALETTE = ["#2a5bd7", "#d97706", "#7445b8", "#0f9d74", "#dc4c3e", "#0891b2
         group: "clip",
         cacheNames: ["transformers-cache"],
         load: async (report) => {
-            tf = (await loadClip(report)).tf;
+            await loadClip(report);
         },
         done: () => {
             ui.hidden = false;
