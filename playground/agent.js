@@ -193,6 +193,9 @@ form.addEventListener("submit", (e) => {
 });
 root.querySelectorAll(".chat-suggest .pg-chip").forEach((b) => b.addEventListener("click", () => ask(b.textContent)));
 
+// Links from other pages (e.g. the CV tab) can carry a question: ?ask=...
+let pendingAsk = (new URLSearchParams(location.search).get("ask") || "").trim().slice(0, 200);
+
 registerDisposer("llm", async () => {
     const e = engine, w = worker;
     engine = null;
@@ -223,8 +226,18 @@ setupLoader(root, {
     done: () => {
         chat.hidden = false;
         input.focus({ preventScroll: true });
+        if (pendingAsk) {
+            const q = pendingAsk;
+            pendingAsk = "";
+            ask(q);
+        }
     },
     teardown: () => {
         chat.hidden = true;
     },
 });
+
+if (pendingAsk) {
+    const status = root.querySelector(".pg-status");
+    if (status) status.textContent = "Load the agent and it will answer \u201c" + pendingAsk + "\u201d. " + status.textContent;
+}
