@@ -226,6 +226,42 @@ li {
     padding: 48px 32px 80px;
 }
 
+/* dotted band behind the page title, as on the Playground */
+.page-grid {
+    position: relative;
+    isolation: isolate;
+}
+
+.page-grid::before,
+.page-grid::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+}
+
+.page-grid::before {
+    top: 0;
+    left: 50%;
+    width: 100vw;
+    height: 440px;
+    transform: translateX(-50%);
+    background-image: radial-gradient(var(--line-strong) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(ellipse 45% 75% at 68% 18%, #000 15%, transparent 72%);
+    mask-image: radial-gradient(ellipse 45% 75% at 68% 18%, #000 15%, transparent 72%);
+}
+
+.page-grid::after {
+    top: 10px;
+    right: 6%;
+    width: 380px;
+    height: 240px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(42, 91, 215, 0.16), transparent 70%);
+    filter: blur(50px);
+}
+
 .profile-card {
     align-self: start;
     position: sticky;
