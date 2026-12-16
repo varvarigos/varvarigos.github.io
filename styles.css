@@ -274,6 +274,11 @@ a.meta-value:hover {
     padding: 0 1px;
 }
 
+.kw {
+    font-weight: 500;
+    color: var(--heading);
+}
+
 .section-lede {
     color: var(--muted);
     max-width: 62ch;
