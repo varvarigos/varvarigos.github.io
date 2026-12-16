@@ -14,5 +14,14 @@
         try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) {}
         sync();
     });
+    // Pages restored by the Back button, or open in other tabs, follow the latest choice.
+    function follow() {
+        var saved = null;
+        try { saved = localStorage.getItem("theme"); } catch (e) {}
+        if (saved === "dark") root.dataset.theme = "dark"; else delete root.dataset.theme;
+        sync();
+    }
+    window.addEventListener("pageshow", follow);
+    window.addEventListener("storage", function (e) { if (e.key === "theme") follow(); });
     sync();
 })();
