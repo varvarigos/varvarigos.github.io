@@ -107,6 +107,7 @@
 }
 
 html {
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -834,6 +835,10 @@ a.meta-value:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
     .research-card:hover .ri-flow {
         animation: none;
     }
