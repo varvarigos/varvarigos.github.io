@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Andreas Varvarigos | Playground</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="playground.css">
+</head>
+<body>
+    <div class="site-shell">
+        <header class="topbar">
+            <div class="brand">Andreas Varvarigos</div>
+            <nav class="topnav" aria-label="Main navigation">
+                <a href="../index.html">About</a>
+                <a href="../publications.html">Publications</a>
+                <a class="active" href="index.html">Playground</a>
+                <a href="../education.html">Education</a>
+                <a href="../experience.html">Experience</a>
+                <a href="../cv.html">CV</a>
+            </nav>
+        </header>
+
+        <main class="pg-main">
+            <section class="pg-intro">
+                <h2>Playground</h2>
+                <p>
+                    Hands-on experiments with multimodal models and agents. Label your own video with words, see how
+                    images and language share one embedding space, or ask an agent about my work.
+                </p>
+            </section>
+
+            <!-- 2. Video -->
+            <section class="pg-card" id="video">
+                <div class="pg-card-head">
+                    <div>
+                        <span class="pg-tag">Video understanding</span>
+                        <h3>Label a video, frame by frame</h3>
+                        <p class="pg-desc">
+                            Write any labels you like. A vision-language model scores every frame of your webcam
+                            (or a video file) against them, zero-shot, and draws the prediction over time.
+                        </p>
+                    </div>
+                    <div class="pg-model">
+                        <span class="pg-model-name">CLIP ViT-B/32</span>
+                        <span class="pg-model-meta">Transformers.js &middot; ~150 MB</span>
+                    </div>
+                </div>
+
+                <div class="pg-loader" data-loader>
+                    <button type="button" class="pg-btn" data-load>Load CLIP</button>
+                    <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
+                    <p class="pg-status" aria-live="polite">About 150 MB, downloaded once and cached. Video is processed on your device and never uploaded.</p>
+                </div>
+
+                <div class="video-ui" hidden>
+                    <div class="label-editor">
+                        <div class="label-list"></div>
+                        <form class="label-form">
+                            <input type="text" name="label" placeholder="Add a label, e.g. a person reading" autocomplete="off">
+                            <button type="submit" class="pg-btn ghost">Add</button>
+                        </form>
+                    </div>
+
+                    <div class="video-stage">
+                        <div class="video-box">
+                            <video playsinline muted></video>
+                            <div class="video-empty">
+                                <button type="button" class="pg-btn" data-webcam><i class="fas fa-video" aria-hidden="true"></i> Use webcam</button>
+                                <label class="pg-btn ghost file-btn"><i class="fas fa-film" aria-hidden="true"></i> Choose a video
+                                    <input type="file" accept="video/*" data-file hidden>
+                                </label>
+                            </div>
+                            <button type="button" class="pg-btn small stop-btn" data-stop hidden>Stop</button>
+                        </div>
+                        <div class="score-panel">
+                            <div class="score-bars"></div>
+                            <p class="fps"></p>
+                        </div>
+                    </div>
+
+                    <div class="timeline-wrap">
+                        <canvas class="timeline" height="44"></canvas>
+                        <div class="timeline-axis"><span>last 30 s</span><span>now</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. Embedding map -->
+            <section class="pg-card" id="map">
+                <div class="pg-card-head">
+                    <div>
+                        <span class="pg-tag">Vision and language</span>
+                        <h3>Words and images in one space</h3>
+                        <p class="pg-desc">
+                            CLIP maps photos and sentences into the same embedding space. The photos below are laid out
+                            by t-SNE on their image embeddings. Search with words, or add your own photo, and see
+                            which images it lands closest to.
+                        </p>
+                    </div>
+                    <div class="pg-model">
+                        <span class="pg-model-name">CLIP ViT-B/32</span>
+                        <span class="pg-model-meta">Transformers.js &middot; same model as above</span>
+                    </div>
+                </div>
+
+                <div class="pg-loader" data-loader>
+                    <button type="button" class="pg-btn" data-load>Load CLIP and build the map</button>
+                    <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
+                    <p class="pg-status" aria-live="polite">Uses the same CLIP model as the video demo, then embeds 61 photos and lays them out (about 20 s on a laptop).</p>
+                </div>
+
+                <div class="map-ui" hidden>
+                    <div class="map-controls">
+                        <form class="map-form">
+                            <input type="text" name="q" placeholder="Search the map with words, e.g. somewhere quiet by the water" autocomplete="off">
+                            <button type="submit" class="pg-btn">Search</button>
+                        </form>
+                        <label class="pg-btn ghost file-btn"><i class="fas fa-image" aria-hidden="true"></i> Add your photo
+                            <input type="file" accept="image/*" data-photo hidden>
+                        </label>
+                    </div>
+                    <div class="map-suggest">
+                        <button type="button" class="pg-chip">the ocean</button>
+                        <button type="button" class="pg-chip">a place to work</button>
+                        <button type="button" class="pg-chip">something to drink</button>
+                        <button type="button" class="pg-chip">old cars</button>
+                        <button type="button" class="pg-chip">a city at night</button>
+                        <button type="button" class="pg-chip">autumn</button>
+                    </div>
+                    <div class="map-stage">
+                        <div class="map-canvas" aria-label="Photo embedding map"></div>
+                        <ol class="map-results"></ol>
+                    </div>
+                    <p class="pg-note">
+                        Text and image embeddings sit in different regions of CLIP's space (the "modality gap"), so a
+                        query is pinned next to its closest photos rather than projected directly.
+                        Photos from <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash</a> via Lorem Picsum; hover a photo for its author.
+                    </p>
+                </div>
+            </section>
+
+            <!-- 1. Agent -->
+            <section class="pg-card" id="agent">
+                <div class="pg-card-head">
+                    <div>
+                        <span class="pg-tag">Agents</span>
+                        <h3>Ask an agent about me</h3>
+                        <p class="pg-desc">
+                            A 1.5B-parameter language model plans which parts of my CV to search, calls a search
+                            tool, and answers from what it finds. Open the trace under each answer to see its steps.
+                        </p>
+                    </div>
+                    <div class="pg-model">
+                        <span class="pg-model-name">Qwen2.5-1.5B-Instruct</span>
+                        <span class="pg-model-meta">WebLLM &middot; WebGPU &middot; ~1 GB</span>
+                    </div>
+                </div>
+
+                <div class="pg-loader" data-loader>
+                    <button type="button" class="pg-btn" data-load>Load the agent</button>
+                    <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
+                    <p class="pg-status" aria-live="polite">About 1 GB, downloaded once and cached by your browser. Needs WebGPU (recent Chrome or Edge on desktop).</p>
+                </div>
+
+                <div class="chat" hidden>
+                    <div class="chat-suggest">
+                        <button type="button" class="pg-chip">What did he work on at Apple?</button>
+                        <button type="button" class="pg-chip">Which papers were accepted in 2026?</button>
+                        <button type="button" class="pg-chip">What is his research about?</button>
+                        <button type="button" class="pg-chip">What does he do for fun?</button>
+                    </div>
+                    <div class="chat-log" aria-live="polite"></div>
+                    <form class="chat-form">
+                        <input type="text" name="q" placeholder="Ask about my background, research or experience" autocomplete="off" required>
+                        <button type="submit" class="pg-btn">Ask</button>
+                    </form>
+                    <p class="pg-note">A small model can still make mistakes. My <a href="../cv.html">CV</a> is the source of truth.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="agent.js"></script>
+    <script type="module" src="vision.js"></script>
+</body>
+</html>
