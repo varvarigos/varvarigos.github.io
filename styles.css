@@ -267,9 +267,11 @@ a.meta-value:hover {
     margin: 0 0 12px;
 }
 
-.content-card p strong {
-    font-weight: 600;
+.hl {
+    font-weight: 500;
     color: var(--heading);
+    background: linear-gradient(transparent 62%, #dfe8fb 62%);
+    padding: 0 1px;
 }
 
 .section-lede {
