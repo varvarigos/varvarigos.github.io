@@ -67,18 +67,22 @@
                             <p class="pg-status" aria-live="polite">About 150 MB to download. Leaving the tab unloads it and deletes the download. Video stays on your device.</p>
                         </div>
                     </div>
-                    <figure class="pg-preview pv-video" aria-hidden="true">
+                    <figure class="pg-preview pv-video" data-clip-preview>
                         <div class="pv-screen">
-                            <span class="pv-live">LIVE</span>
-                            <svg class="pv-person" viewBox="0 0 120 90"><circle cx="60" cy="34" r="14"/><path d="M30 90c2-22 14-34 30-34s28 12 30 34z"/><path class="pv-wave" d="M88 62l14-24" stroke-width="7" stroke-linecap="round"/></svg>
+                            <img class="pv-frame on" src="look/1025.jpg" alt="" width="800" height="600">
+                            <img class="pv-frame" src="look/453.jpg" alt="" width="800" height="600" loading="lazy">
+                            <img class="pv-frame" src="look/1011.jpg" alt="" width="800" height="600" loading="lazy">
+                            <img class="pv-frame" src="look/2.jpg" alt="" width="800" height="600" loading="lazy">
+                            <span class="pv-now"></span>
                         </div>
                         <div class="pv-bars">
-                            <div class="pv-row" style="--c:#2a5bd7;--d:0s"><span>a person waving</span><i></i></div>
-                            <div class="pv-row" style="--c:#d97706;--d:-2s"><span>a person holding a phone</span><i></i></div>
-                            <div class="pv-row" style="--c:#0f9d74;--d:-4s"><span>a person drinking from a cup</span><i></i></div>
+                            <div class="pv-row" style="--c:#2a5bd7"><span>a dog</span><b></b><i></i></div>
+                            <div class="pv-row" style="--c:#d97706"><span>a concert</span><b></b><i></i></div>
+                            <div class="pv-row" style="--c:#0f9d74"><span>a person in a canoe</span><b></b><i></i></div>
+                            <div class="pv-row" style="--c:#7445b8"><span>a laptop on a desk</span><b></b><i></i></div>
                         </div>
-                        <div class="pv-strip"><b style="--c:#2a5bd7"></b><b style="--c:#d97706"></b><b style="--c:#2a5bd7"></b><b style="--c:#0f9d74"></b><b style="--c:#d97706"></b><b style="--c:#2a5bd7"></b></div>
-                        <figcaption>A sketch of the demo: your own labels, scored on every frame.</figcaption>
+                        <div class="pv-strip" aria-hidden="true"></div>
+                        <figcaption>Real CLIP scores for four photos, played as a short clip.</figcaption>
                     </figure>
                 </div>
 
@@ -223,5 +227,6 @@
     <script type="module" src="agent.js"></script>
     <script type="module" src="vision.js"></script>
     <script type="module" src="look.js"></script>
+    <script src="clip-preview.js" defer></script>
 </body>
 </html>
