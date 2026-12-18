@@ -39,11 +39,13 @@
                 <p class="pg-lede">
                     Welcome to my playground. This is where I build small, hands-on versions of the things I work on,
                     so you can try them yourself: label your own video with words, see where a vision-language model
-                    looks when you describe a photo, or ask an agent anything about me.
+                    looks when you describe a photo, forecast a time series, hunt for anomalies, or ask an agent anything about me.
                 </p>
                 <ul class="pg-toc" aria-label="Demos on this page">
                     <li class="t-video"><a href="#video"><span class="toc-kind">Video understanding</span><span class="toc-title">Label a video, frame by frame</span></a></li>
                     <li class="t-look"><a href="#look"><span class="toc-kind">Vision and language</span><span class="toc-title">Where does CLIP look?</span></a></li>
+                    <li class="t-forecast"><a href="#forecast"><span class="toc-kind">Time series</span><span class="toc-title">Forecast what comes next</span></a></li>
+                    <li class="t-anomaly"><a href="#anomaly"><span class="toc-kind">Time series</span><span class="toc-title">Spot the anomaly</span></a></li>
                     <li class="t-agent"><a href="#agent"><span class="toc-kind">Agents</span><span class="toc-title">Ask an agent about me</span></a></li>
                 </ul>
             </section>
@@ -175,6 +177,95 @@
                 </div>
             </section>
 
+            <section class="pg-card t-forecast" id="forecast">
+                <div class="pg-top">
+                    <div class="pg-top-text">
+                        <p class="pg-eyebrow">Time series</p>
+                        <h3>Forecast what comes next</h3>
+                        <p class="pg-desc">
+                            Pick a real series or draw your own, and a time-series foundation model predicts how it continues, with a band for how sure it is. It was pretrained on many time series and has never seen yours.
+                        </p>
+                        <div class="pg-model">
+                            <span class="pg-model-name">Chronos-Bolt Tiny</span>
+                            <span class="pg-model-meta">ONNX Runtime Web &middot; ~35 MB</span>
+                        </div>
+                        <div class="pg-loader" data-loader>
+                            <button type="button" class="pg-btn" data-load>Load Chronos</button>
+                            <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
+                            <p class="pg-status" aria-live="polite">About 35 MB to download. Both time-series demos share it. Leaving the tab unloads it and deletes the download.</p>
+                        </div>
+                    </div>
+                    <figure class="pg-preview pv-ts">
+                        <img src="ts/preview-forecast.png" alt="Forecast of airline passengers with an uncertainty band" width="1092" height="660">
+                        <figcaption>The model&rsquo;s forecast for the last three years of airline passengers, which it never saw.</figcaption>
+                    </figure>
+                </div>
+                <div class="ts-ui" hidden>
+                    <div class="ts-bar">
+                        <div class="ts-chips" role="group" aria-label="Choose a series">
+                            <button type="button" class="pg-chip" data-series="airline">Airline passengers</button>
+                            <button type="button" class="pg-chip" data-series="traffic">Network traffic</button>
+                            <button type="button" class="pg-chip" data-series="draw">Draw your own</button>
+                        </div>
+                        <button type="button" class="pg-btn small ghost" data-clear hidden>Clear</button>
+                    </div>
+                    <div class="ts-stage">
+                        <canvas class="ts-canvas"></canvas>
+                        <p class="ts-hint" hidden>Draw a line here, from left to right</p>
+                    </div>
+                    <p class="ts-summary" aria-live="polite"></p>
+                    <p class="pg-note">
+                        Airline passengers: monthly totals in thousands, 1949&ndash;1960 (Box &amp; Jenkins). Network traffic is
+                        synthetic. Model: <a href="https://huggingface.co/amazon/chronos-bolt-tiny" target="_blank" rel="noreferrer">Chronos-Bolt Tiny</a>
+                        by Amazon, pretrained on a large collection of time series, which has never seen these.
+                    </p>
+                </div>
+            </section>
+
+            <section class="pg-card t-anomaly" id="anomaly">
+                <div class="pg-top">
+                    <div class="pg-top-text">
+                        <p class="pg-eyebrow">Time series</p>
+                        <h3>Spot the anomaly</h3>
+                        <p class="pg-desc">
+                            A week of network traffic with one fault hidden in it. Click where you think it is, then see what the model flags, from forecasting each next stretch and checking what falls outside its band.
+                        </p>
+                        <div class="pg-model">
+                            <span class="pg-model-name">Chronos-Bolt Tiny</span>
+                            <span class="pg-model-meta">ONNX Runtime Web &middot; ~35 MB</span>
+                        </div>
+                        <div class="pg-loader" data-loader>
+                            <button type="button" class="pg-btn" data-load>Load Chronos</button>
+                            <div class="pg-progress" hidden><div class="pg-progress-bar"></div></div>
+                            <p class="pg-status" aria-live="polite">About 35 MB to download. Both time-series demos share it. Leaving the tab unloads it and deletes the download.</p>
+                        </div>
+                    </div>
+                    <figure class="pg-preview pv-ts">
+                        <img src="ts/preview-anomaly.png" alt="Network traffic with an outage flagged by the model" width="1092" height="660">
+                        <figcaption>A round of the game: the model flags an outage on day 4.</figcaption>
+                    </figure>
+                </div>
+                <div class="ts-ui" hidden>
+                    <div class="ts-bar">
+                        <p class="an-prompt" aria-live="polite"></p>
+                        <div class="an-actions">
+                            <button type="button" class="pg-btn small ghost" data-reveal>Show me</button>
+                            <button type="button" class="pg-btn small" data-next>New trace</button>
+                        </div>
+                    </div>
+                    <div class="ts-stage">
+                        <canvas class="ts-canvas an-canvas"></canvas>
+                    </div>
+                    <p class="ts-summary" aria-live="polite"></p>
+                    <p class="an-tally"></p>
+                    <p class="pg-note">
+                        Each trace is a week of synthetic traffic in half-hour steps, with a random fault at a random time.
+                        The model forecasts every next two hours from everything before, and scores each point by how far
+                        it falls outside its own 10&ndash;90% band.
+                    </p>
+                </div>
+            </section>
+
             <section class="pg-card t-agent" id="agent">
                 <div class="pg-top">
                     <div class="pg-top-text">
@@ -227,6 +318,8 @@
     <script type="module" src="agent.js"></script>
     <script type="module" src="vision.js"></script>
     <script type="module" src="look.js"></script>
+    <script type="module" src="forecast.js"></script>
+    <script type="module" src="anomaly.js"></script>
     <script src="clip-preview.js" defer></script>
 </body>
 </html>
