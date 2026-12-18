@@ -882,7 +882,7 @@
 
 .pv-screen {
     position: relative;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 2 / 1;
     border-radius: 10px;
     overflow: hidden;
     background: #111114;
@@ -931,19 +931,28 @@
 
 .pv-bars {
     display: grid;
-    gap: 8px;
+    gap: 5px;
     margin-top: 12px;
 }
 
 .pv-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 3px 8px;
+    grid-template-columns: 8.6rem minmax(0, 1fr) 2.2rem;
+    align-items: center;
+    gap: 10px;
     font-size: 0.74rem;
     color: var(--muted);
 }
 
+.pv-row span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .pv-row b {
+    order: 3;
+    text-align: right;
     font-family: var(--mono);
     font-weight: 500;
     font-size: 0.7rem;
@@ -957,7 +966,7 @@
 }
 
 .pv-row i {
-    grid-column: 1 / -1;
+    order: 2;
     display: block;
     height: 5px;
     border-radius: 999px;
@@ -970,8 +979,8 @@
 .pv-strip {
     display: flex;
     gap: 2px;
-    height: 8px;
-    margin-top: 12px;
+    height: 6px;
+    margin-top: 10px;
     border-radius: 4px;
     overflow: hidden;
     background: var(--track);
