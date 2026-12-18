@@ -1,7 +1,7 @@
 // 01 · An agent that answers questions about Andreas from his CV.
 // Plan (LLM, JSON) -> search tool (BM25 over the CV) -> answer (LLM, streamed).
 import { KB } from "./kb.js";
-import { setupLoader, registerDisposer } from "./loader.js";
+import { setupLoader, registerDisposer, deleteStores } from "./loader.js";
 
 const MODEL = new URLSearchParams(location.search).get("agent_model") || "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 const WEBLLM = "https://esm.run/@mlc-ai/web-llm@0.2.89";
@@ -193,6 +193,9 @@ form.addEventListener("submit", (e) => {
 });
 root.querySelectorAll(".chat-suggest .pg-chip").forEach((b) => b.addEventListener("click", () => ask(b.textContent)));
 
+const CACHE_NAMES = ["webllm/config", "webllm/model", "webllm/wasm"];
+const clearModelCache = () => deleteStores(CACHE_NAMES);
+
 // Links from other pages (e.g. the CV tab) can carry a question: ?ask=...
 let pendingAsk = (new URLSearchParams(location.search).get("ask") || "").trim().slice(0, 200);
 
@@ -206,21 +209,45 @@ registerDisposer("llm", async () => {
 
 setupLoader(root, {
     group: "llm",
-    cacheNames: ["webllm/config", "webllm/model", "webllm/wasm"],
+    cacheNames: CACHE_NAMES,
     supported: () => ("gpu" in navigator ? true :
         "This demo needs WebGPU, which your browser doesn't offer. Try a recent Chrome or Edge on a desktop."),
     load: async (report) => {
         report(0, "Loading WebLLM…");
         const webllm = await import(WEBLLM);
-        worker = new Worker(new URL("./llm-worker.js", import.meta.url), { type: "module" });
+        const start = async (appConfig) => {
+            worker = new Worker(new URL("./llm-worker.js", import.meta.url), { type: "module" });
+            try {
+                engine = await webllm.CreateWebWorkerMLCEngine(worker, MODEL, {
+                    appConfig,
+                    initProgressCallback: (p) => report(p.progress, p.text.replace(/\[.*?\]\s*/, "")),
+                });
+            } catch (e) {
+                worker.terminate();
+                worker = null;
+                throw e;
+            }
+        };
+        // A download cut short (or a full disk) can leave an empty or partial file in the
+        // browser cache, which WebLLM then rejects ("exceeds shard size 0"). Clear the
+        // broken copy and download again; if the Cache API keeps failing, use IndexedDB.
+        const broken = (e) => /shard size|tensor-?cache|cache|quota|NetworkError|Failed to fetch/i.test(String(e && (e.message || e)));
         try {
-            engine = await webllm.CreateWebWorkerMLCEngine(worker, MODEL, {
-                initProgressCallback: (p) => report(p.progress, p.text.replace(/\[.*?\]\s*/, "")),
-            });
+            await start(undefined);
         } catch (e) {
-            worker.terminate();
-            worker = null;
-            throw e;
+            if (!broken(e)) throw e;
+            console.warn("Agent load failed, clearing the cached model and retrying:", e);
+            await clearModelCache();
+            report(0, "The saved copy was incomplete. Downloading it again…");
+            try {
+                await start(undefined);
+            } catch (e2) {
+                if (!broken(e2)) throw e2;
+                console.warn("Retrying with IndexedDB storage:", e2);
+                await clearModelCache();
+                report(0, "Trying a different browser storage…");
+                await start({ ...webllm.prebuiltAppConfig, useIndexedDBCache: true });
+            }
         }
     },
     done: () => {

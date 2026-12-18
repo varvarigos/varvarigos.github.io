@@ -25,13 +25,24 @@ function unloadAll(message) {
     return Promise.all([...new Set(demos.map((d) => d.group))].map((g) => unloadGroup(g, message)));
 }
 
+// Model downloads live in the Cache API, or in IndexedDB databases of the same name.
+export async function deleteStores(names) {
+    try { if ("caches" in window) await Promise.all(names.map((n) => caches.delete(n))); } catch (e) { console.warn(e); }
+    try {
+        if (window.indexedDB) await Promise.all(names.map((n) => new Promise((r) => {
+            const q = indexedDB.deleteDatabase(n);
+            q.onsuccess = q.onerror = q.onblocked = () => r();
+        })));
+    } catch (e) { console.warn(e); }
+}
+
 async function leave() {
     await unloadAll(AWAY);
     // Delete downloads of every model that is not mid-download.
     const groups = [...new Set(demos.map((d) => d.group))]
         .filter((g) => !demos.some((d) => d.group === g && d.state === "loading"));
     const names = [...new Set(demos.filter((d) => groups.includes(d.group)).flatMap((d) => d.cacheNames))];
-    if ("caches" in window) await Promise.all(names.map((n) => caches.delete(n)));
+    await deleteStores(names);
     demos.forEach((d) => d.refreshCache());
 }
 
@@ -78,7 +89,7 @@ export function setupLoader(root, { group, supported, load, done, teardown, cach
         delBtn.hidden = !has.some(Boolean) || demo.state !== "idle";
     };
     delBtn.addEventListener("click", async () => {
-        await Promise.all(cacheNames.map((n) => caches.delete(n)));
+        await deleteStores(cacheNames);
         demos.filter((d) => d.group === group).forEach((d) => d.refreshCache());
         status.textContent = "Downloaded files deleted. Loading again will download the model from scratch.";
     });
