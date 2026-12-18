@@ -13,6 +13,12 @@ export const KB = [
         text: "His research focuses on multimodal foundation models, time-series modeling, and agentic AI systems. He develops novel model architectures and extends their capabilities through reinforcement learning-based post-training and geometric and graph-structured representations, with applications in network observability and finance. He also works on multi-agent systems that combine specialized agents, dynamic task routing, tool use, and multi-step planning.",
     },
     {
+        id: "edu-yale-mphil",
+        title: "M.Phil., Yale University",
+        tags: "education degree mphil m.phil masters yale 2026",
+        text: "M.Phil. in Electrical and Computer Engineering, Yale University, Aug 2024 to Dec 2026, earned during his Ph.D.",
+    },
+    {
         id: "edu-yale-msc",
         title: "M.Sc., Yale University",
         tags: "education degree masters msc yale gpa courses",
@@ -93,8 +99,8 @@ export const KB = [
     {
         id: "awards",
         title: "Honors and awards",
-        tags: "awards honors scholarship prize olympiad math bodossaki columbia lab-to-market deans list medals",
-        text: "Bodossaki Foundation Scholarship for Graduate Studies (2024-2029); Columbia Global Centers Lab-to-Market, one of 25 selected teams (2025-2026); Dean's List at Imperial, Years 1-3; member of the National Math Team of Greece for the International and Balkan Math Olympiads (2020); gold and bronze medals in the Euclid competition and silver and bronze in the Archimedes Math Olympiad.",
+        tags: "awards honors fellowship oleary o'leary yale scholarship prize olympiad math bodossaki columbia lab-to-market deans list medals",
+        text: "George P. O'Leary Engineering Fellowship from the Yale Graduate School of Arts and Sciences (2026); Bodossaki Foundation Scholarship for Graduate Studies (2024-2029); Columbia Global Centers Lab-to-Market, one of 25 selected teams (2025-2026); Dean's List at Imperial, Years 1-3; member of the National Math Team of Greece for the International and Balkan Math Olympiads (2020); gold and bronze medals in the Euclid competition and silver and bronze in the Archimedes Math Olympiad.",
     },
     {
         id: "skills",
