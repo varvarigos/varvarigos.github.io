@@ -8,6 +8,13 @@ const AWAY = "Unloaded, and its downloaded files deleted, when you left the tab.
 const MANUAL = "Model unloaded. Its download is kept until you leave the tab, so loading it again is quick.";
 const SWAPPED = "Unloaded while another demo runs, to keep your computer responsive.";
 
+// Counts a Playground event in GoatCounter (no personal data; ignored if the script is blocked).
+export function track(name) {
+    try {
+        if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: "playground-" + name, title: name, event: true });
+    } catch (e) { /* analytics never breaks a demo */ }
+}
+
 export function registerDisposer(group, dispose) {
     disposers[group] = dispose;
 }
@@ -128,8 +135,11 @@ export function setupLoader(root, { group, supported, load, done, teardown, cach
         const others = [...new Set(demos.map((d) => d.group))].filter((g) => g !== group);
         await Promise.all(others.map((g) => unloadGroup(g, SWAPPED)));
         demo.state = "loading";
+        const name = root.id || group;
+        track(name + "/load");
         try {
             await load(report);
+            track(name + "/ready");
             demo.state = "ready";
             box.hidden = true;
             unloadBtn.hidden = false;
@@ -137,6 +147,7 @@ export function setupLoader(root, { group, supported, load, done, teardown, cach
             if (document.hidden) leave();
         } catch (e) {
             console.error(e);
+            track(name + "/error");
             demo.state = "idle";
             prog.hidden = true;
             btn.hidden = false;

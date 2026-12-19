@@ -1,7 +1,7 @@
 // 01 · An agent that answers questions about Andreas from his CV.
 // Plan (LLM, JSON) -> search tool (BM25 over the CV) -> answer (LLM, streamed).
 import { KB } from "./kb.js";
-import { setupLoader, registerDisposer, deleteStores } from "./loader.js";
+import { setupLoader, registerDisposer, deleteStores, track } from "./loader.js";
 
 const MODEL = new URLSearchParams(location.search).get("agent_model") || "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
 const WEBLLM = "https://esm.run/@mlc-ai/web-llm@0.2.89";
@@ -107,6 +107,7 @@ async function ask(question) {
     if (busy || !engine) return;
     busy = true;
     form.querySelector("button").disabled = true;
+    track("agent/question");
 
     logEl.appendChild(el("div", "msg user", question));
     const msg = el("div", "msg bot");
