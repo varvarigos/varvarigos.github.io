@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page not found | Andreas Varvarigos</title>
+    <meta name="robots" content="noindex">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <script>
+        (function () {
+            var p = location.pathname.replace(/\/+$/, "/").toLowerCase();
+            var moved = {
+                "/about/": "/", "/posts/": "/", "/talks/": "/", "/portfolio/": "/", "/year-archive/": "/",
+                "/sitemap/": "/", "/markdown/": "/", "/terms/": "/",
+                "/cv/": "/cv.html", "/cv-json/": "/cv.html", "/publications/": "/publications.html",
+                "/teaching/": "/education.html", "/education/": "/education.html", "/experience/": "/experience.html",
+                "/playground/": "/playground/"
+            };
+            var to = moved[p];
+            if (!to && /^\/(talks|portfolio|posts|year-archive|categories|tags)\//.test(p)) to = "/";
+            if (!to && /^\/publications\/.+/.test(p) && !/\.(png|jpe?g|pdf)$/.test(p)) to = "/publications.html";
+            if (to && to !== p) location.replace(to);
+        })();
+    </script>
+    <script>try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap">
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        .nf { max-width: 36rem; margin: 18vh auto 0; padding: 0 1.5rem; }
+        .nf h1 { font-family: var(--serif); font-weight: 500; font-size: 2.6rem; color: var(--heading); margin: 0 0 .6rem; letter-spacing: -.01em; }
+        .nf p { color: var(--muted); line-height: 1.65; margin: 0 0 1.4rem; }
+        .nf a { color: var(--accent); }
+        .nf ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.3rem; }
+    </style>
+</head>
+<body>
+    <main class="nf">
+        <h1>Page not found</h1>
+        <p>This page doesn&rsquo;t exist, or it moved when the site was rebuilt.</p>
+        <ul>
+            <li><a href="/">About</a></li>
+            <li><a href="/publications.html">Publications</a></li>
+            <li><a href="/playground/">Playground</a></li>
+            <li><a href="/education.html">Education</a></li>
+            <li><a href="/experience.html">Experience</a></li>
+            <li><a href="/cv.html">CV</a></li>
+        </ul>
+    </main>
+</body>
+</html>
