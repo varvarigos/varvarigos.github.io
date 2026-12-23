@@ -1,8 +1,8 @@
-# varvarigos.github.io
+# avarvarigos.com
 
 Personal website of Andreas Varvarigos, Ph.D. candidate in Electrical and Computer Engineering at Yale.
 
-Plain HTML, CSS and JavaScript served by GitHub Pages, with no build step (`.nojekyll`).
+Live at https://avarvarigos.com (varvarigos.github.io redirects there). Plain HTML, CSS and JavaScript served by GitHub Pages, with no build step (`.nojekyll`).
 
 - `index.html`, `publications.html`, `education.html`, `experience.html`, `cv.html`: the pages
 - `styles.css`, `theme.js`: shared styles and the light/dark toggle

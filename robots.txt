@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://varvarigos.github.io/sitemap.xml
+Sitemap: https://avarvarigos.com/sitemap.xml
