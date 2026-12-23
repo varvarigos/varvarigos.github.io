@@ -271,6 +271,7 @@ li {
 .profile-image {
     width: 100%;
     max-width: 176px;
+    height: auto;
     aspect-ratio: 1 / 1;
     object-fit: cover;
     border-radius: 50%;
@@ -315,7 +316,7 @@ li {
     color: var(--muted-2);
 }
 
-.meta-icon i {
+.meta-icon .fa-i {
     font-size: 0.85rem;
 }
 
@@ -1295,7 +1296,7 @@ a.meta-value:hover {
     transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.paper-btn i {
+.paper-btn .fa-i {
     font-size: 0.72rem;
     opacity: 0.8;
 }
@@ -1443,4 +1444,62 @@ a.meta-value:hover {
     .cv-pages {
         max-width: 460px;
     }
+}
+
+/* Inline icons (Font Awesome Free paths, CC BY 4.0) */
+.fa-i {
+    display: inline-block;
+    height: 1em;
+    vertical-align: -0.125em;
+    flex: none;
+}
+
+/* BibTeX panel under a paper */
+.paper-cite {
+    position: relative;
+    margin-top: 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+}
+
+.paper-cite pre {
+    margin: 0;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-size: 0.72rem;
+    line-height: 1.6;
+    color: var(--heading);
+    white-space: pre;
+}
+
+.paper-copy {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-family: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--heading);
+    background: var(--card, #fff);
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    padding: 5px 11px;
+    cursor: pointer;
+}
+
+.paper-copy:hover {
+    background: var(--chip);
+}
+
+.paper-btn[aria-expanded="true"] {
+    background: var(--chip);
+}
+
+button.paper-btn {
+    font-family: inherit;
+    background: none;
+    cursor: pointer;
 }
