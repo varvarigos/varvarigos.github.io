@@ -33,8 +33,8 @@ export const KB = [
     {
         id: "exp-apple",
         title: "Apple, Video Computer Vision Intern",
-        tags: "experience work job internship intern industry apple video computer vision multimodal on-device personalization reinforcement learning 2026",
-        text: "Video Computer Vision Intern at Apple Inc. (June 2026 to Aug 2026): developed on-device personalization methods for multimodal models using reinforcement learning for frame-level classification.",
+        tags: "experience work job internship intern industry apple sunnyvale california video computer vision multimodal on-device personalization reinforcement learning 2026",
+        text: "Video Computer Vision Intern at Apple Inc. in Sunnyvale, CA (June 2026 to Aug 2026): developed on-device personalization methods for multimodal models using reinforcement learning for frame-level classification.",
     },
     {
         id: "exp-nvidia",

@@ -1503,3 +1503,15 @@ button.paper-btn {
     background: none;
     cursor: pointer;
 }
+
+/* Location next to an employer */
+.role-loc {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.role-loc::before {
+    content: "·";
+    margin-right: 8px;
+    color: var(--muted-2);
+}
